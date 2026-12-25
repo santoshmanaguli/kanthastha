@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { compare } from "../lib/compare";
+import { VERSES, wordsOf } from "../lib/verses";
+
+const V1 = wordsOf(VERSES[0]);
+const wrongIn = (heard: string, words = V1) =>
+  compare(words, heard).marks.flatMap((m, i) => (m === "wrong" ? [words[i]] : []));
+
+test("every verse matches itself", () => {
+  for (const verse of VERSES) {
+    const words = wordsOf(verse);
+    const r = compare(words, words.join(" "));
+    assert.ok(r.marks.every((m) => m === "ok"), verse.id);
+    assert.equal(r.extra, false);
+    assert.equal(r.heardEnough, true);
+  }
+});
+
+test("spelling variants and punctuation are not mistakes", () => {
+  const heard = "भज गोविंदम् भज गोविंदं, गोविंदं भज मूढमते। संप्राप्ते संनिहिते काले न हि न हि रक्षति डुकृङ्करणे॥";
+  assert.ok(compare(V1, heard).marks.every((m) => m === "ok"));
+});
+
+test("joined and split words are not mistakes", () => {
+  assert.deepEqual(wrongIn(V1.join("")), []);
+  assert.deepEqual(wrongIn(V1.join(" ").replace("मूढमते", "मूढ मते")), []);
+});
+
+test("a skipped word is caught", () => {
+  assert.deepEqual(wrongIn(V1.toSpliced(9, 1).join(" ")), ["काले"]);
+});
+
+test("a repeated word said only once is caught", () => {
+  assert.deepEqual(wrongIn(V1.toSpliced(10, 1).join(" ")), ["नहि"]);
+});
+
+test("a replaced word is caught", () => {
+  assert.deepEqual(wrongIn(V1.with(12, "गच्छति").join(" ")), ["रक्षति"]);
+  assert.deepEqual(wrongIn(V1.with(6, "मूर्खमते").join(" ")), ["मूढमते"]);
+});
+
+test("stopping early marks the rest", () => {
+  assert.deepEqual(wrongIn(V1.slice(0, 12).join(" ")), ["रक्षति", "डुकृञ्करणे"]);
+});
+
+test("a one-letter difference is unsure, not wrong", () => {
+  const r = compare(V1, V1.with(12, "रक्षती").join(" "));
+  assert.equal(r.marks[12], "unsure");
+});
+
+test("an added word is reported", () => {
+  assert.equal(compare(V1, [...V1, "हरे", "राम"].join(" ")).extra, true);
+});
+
+test("silence and unrelated speech are not graded", () => {
+  assert.equal(compare(V1, "").heardEnough, false);
+  assert.equal(compare(V1, "hello how are you").heardEnough, false);
+});

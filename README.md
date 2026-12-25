@@ -1,0 +1,61 @@
+# Kanthastha
+
+Recite a Sanskrit verse from memory and see which words you missed.
+
+*Kaṇṭhastha* means "held in the throat": learned by heart. Built with [Sarvam AI](https://www.sarvam.ai) for the Sarvam Year-End Hackathon, December 2026.
+
+## How it works
+
+1. The verse is covered. Uncover single words if you need help.
+2. Recite it. **Saaras v4** turns the Sanskrit into text.
+3. The app compares that text with the verse and marks each word.
+4. **Sarvam 105B** explains the verse in Kannada, Marathi, Hindi or English, and **Bulbul v3** reads the explanation aloud.
+5. Verses with mistakes come back tomorrow. Clean ones come back after a longer gap each time.
+
+## Design decisions
+
+- **The marking uses no language model.** `lib/compare.ts` aligns letters with edit distance, so the same transcript always gets the same marks.
+- **Letters are compared, not words,** because speech-to-text joins and splits Sanskrit words. Spelling variants such as गोविन्दं and गोविंदं count as the same.
+- **Saaras is not told the expected verse.** Its `keyterms` option would push it to hear the right words and hide mistakes.
+- **Explanations come only from a hand-written meaning** in `lib/verses.ts`.
+
+## Limits
+
+- It checks memory, not pronunciation or svara. Learn those from a teacher.
+- Speech-to-text can silently correct a mistake. The accuracy test below measures how often.
+- One letter off is shown as "not heard clearly", not as a mistake.
+- Bulbul does not speak Sanskrit, so the app does not recite the verse.
+- Progress is stored in the browser, on one device.
+- There is no sign-in or rate limit yet. Anyone with the link of a public deployment can use its Sarvam credits.
+
+## Run it
+
+Needs Node 20.11 or newer and a Sarvam API key.
+
+    npm install
+    cp .env.example .env      # then add your key
+    npm run dev               # http://localhost:3000
+
+    npm test                  # comparison and revision schedule
+
+## Accuracy test
+
+Record verse 1 ten times and save the clips in `audio/` as `01.m4a` to `10.m4a`, each under 30 seconds.
+
+| Clip | Say |
+|---|---|
+| 01 to 04 | Correct: slow, normal, fast, sung |
+| 05 | Skip काले |
+| 06 | नहि only once |
+| 07 | गच्छति for रक्षति |
+| 08 | मूर्खमते for मूढमते |
+| 09 | काले before सन्निहिते |
+| 10 | Stop before डुकृञ्करणे |
+
+Then run `npm run eval`. The target is at least 5 of 6 mistakes caught, with false alarms on at most 10% of correct words.
+
+**Result: not measured yet.**
+
+## Text
+
+Bhaja Govindam, traditionally attributed to Adi Shankaracharya. Editions differ in places; compare with the one you follow.

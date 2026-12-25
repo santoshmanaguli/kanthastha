@@ -1,0 +1,71 @@
+/* A child's writing slate: chalk on dark stone, turmeric and kumkum for marks. */
+:root {
+  --stone: #26302e;
+  --slate: #1a2220;
+  --edge: #55635f;
+  --chalk: #f0f3ee;
+  --dust: #b4c0bb;
+  --turmeric: #f2c14b;
+  --kumkum: #ff8a7a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--stone);
+  color: var(--chalk);
+  font: 400 1.0625rem/1.6 Mukta, "Noto Sans Kannada", system-ui, sans-serif;
+}
+main { max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+h1 { font-size: 1.5rem; font-weight: 600; line-height: 1.3; margin: 0; }
+h2 { font-size: 1.125rem; font-weight: 600; margin: 0 0 0.25rem; }
+p { margin: 0 0 0.75rem; }
+header p, .heard, .legend, footer, small { color: var(--dust); }
+[lang="sa"] { font-family: "Tiro Devanagari Sanskrit", Mukta, serif; font-weight: 400; }
+
+button, select {
+  font: inherit;
+  color: var(--chalk);
+  background: transparent;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 0.45rem 0.9rem;
+  min-height: 2.75rem;
+}
+select { background: var(--stone); }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--chalk); }
+button:disabled, select:disabled { opacity: 0.55; cursor: default; }
+:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 2px; }
+
+nav { display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.25rem; margin: 1rem -0.25rem; }
+nav button { flex: 0 0 auto; text-align: left; line-height: 1.35; }
+nav button[aria-pressed="true"] { border-color: var(--turmeric); }
+nav small { display: block; font-size: 0.875rem; }
+
+.slate { background: var(--slate); border: 1px solid var(--edge); border-radius: 10px; padding: 1.5rem 1.25rem; }
+.verse { font-size: clamp(1.35rem, 5.4vw, 2.1rem); line-height: 1.75; }
+.verse p { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.45em; }
+.word { border-bottom: 2px solid transparent; }
+.word.peeked { color: var(--dust); }
+.word.unsure { border-bottom: 3px dotted var(--turmeric); }
+.word.wrong { color: var(--kumkum); text-decoration: line-through; text-decoration-thickness: 2px; }
+/* A covered word keeps its width, so the shape of the line is the only hint. */
+.verse .covered {
+  font: inherit; line-height: inherit; min-height: 0; padding: 0; color: transparent;
+  border: 0; border-bottom: 2px solid var(--edge); border-radius: 0; user-select: none;
+}
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1.25rem; }
+.main { background: var(--chalk); color: var(--slate); border-color: var(--chalk); font-weight: 600; }
+.main.live { background: var(--turmeric); border-color: var(--turmeric); }
+.time { font-variant-numeric: tabular-nums; }
+
+.status { min-height: 3.5rem; margin-top: 1rem; }
+.verdict { font-size: 1.1875rem; font-weight: 600; margin-bottom: 0.25rem; }
+.error { border-left: 4px solid var(--kumkum); padding-left: 0.75rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; font-size: 0.9375rem; }
+.meaning { border-top: 1px solid var(--edge); margin-top: 1rem; padding-top: 1.25rem; }
+.meaning > .controls { margin: 0 0 1rem; }
+audio { width: 100%; }
+footer { margin-top: 2rem; font-size: 0.9375rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
