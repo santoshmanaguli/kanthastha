@@ -61,9 +61,9 @@ export async function chat(system: string, user: string) {
 }
 
 /** Bulbul: text to speech. Returns base64 WAV. It does not support Sanskrit. */
-export async function speak(text: string, languageCode: string) {
+export async function speak(text: string, languageCode: string, voice: { speaker?: string; pace?: number } = {}) {
   const res = await call<{ audios: string[] }>("/text-to-speech", () =>
-    JSON.stringify({ text: text.slice(0, 2500), language_code: languageCode, model: "bulbul:v3", pace: 0.9 }),
+    JSON.stringify({ text: text.slice(0, 2500), language_code: languageCode, model: "bulbul:v3", pace: 0.9, ...voice }),
   );
   if (!res.audios[0]) throw new SarvamError(502, "Text to speech returned no audio");
   return res.audios[0];

@@ -54,6 +54,8 @@ Record verse 1 ten times and save the clips in `audio/` as `01.m4a` to `10.m4a`,
 
 Then run `npm run eval`. The target is at least 5 of 6 mistakes caught, with false alarms on at most 10% of correct words.
 
+For a quick check without recording, `npm run clips` makes the ten clips with a Bulbul voice and `npm run eval:voice` tests them. A computer voice is clearer than a person, so only the human recordings count as the result.
+
 **Result: not measured yet.**
 
 ## Text
