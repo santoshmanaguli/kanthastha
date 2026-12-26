@@ -5,7 +5,8 @@ export type Comparison = {
   heardEnough: boolean; // false when the recording is mostly silence or something else
 };
 
-const NASAL_BEFORE_CONSONANT = /[ङञणनम]\u094D(?=[क-नप-म])/g;
+// A nasal without a vowel, before a consonant or at the end of a word
+const NASAL = /[ङञणनम]\u094D(?=[क-नप-म]|$)/g;
 
 /** Remove spelling differences that are not memory mistakes. */
 export function normalise(text: string): string {
@@ -14,8 +15,8 @@ export function normalise(text: string): string {
     .replace(/[^\u0900-\u0963\u0971-\u097F]/g, "") // keep Devanagari letters and signs only
     .replace(/[\u093C\u093D]/g, "") // nukta, avagraha
     .replace(/\u0901/g, "\u0902") // chandrabindu -> anusvara
-    .replace(NASAL_BEFORE_CONSONANT, "\u0902") // गोविन्दं and गोविंदं are the same word
-    .replace(/म\u094D$/, "\u0902"); // a final म् is often written as anusvara
+    .replace(NASAL, "\u0902") // गोविन्दं, गोविंदं and गोविन्दम् are the same word
+    .replace(/\u094Dरि/g, "\u0943"); // ृ is commonly pronounced रि, so कृ may come back as क्रि
 }
 
 /**

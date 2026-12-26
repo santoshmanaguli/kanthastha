@@ -26,7 +26,7 @@ Recite a Sanskrit verse from memory and see which words you missed.
 - One letter off is shown as "not heard clearly", not as a mistake.
 - Bulbul does not speak Sanskrit, so the app does not recite the verse.
 - Progress is stored in the browser, on one device.
-- There is no sign-in or rate limit yet. Anyone with the link of a public deployment can use its Sarvam credits.
+- Usage limits protect the Sarvam credits, but they are counted in memory by each server, so they are a brake and not a guarantee.
 
 ## Run it
 
@@ -56,7 +56,9 @@ Then run `npm run eval`. The target is at least 5 of 6 mistakes caught, with fal
 
 For a quick check without recording, `npm run clips` makes the ten clips with a Bulbul voice and `npm run eval:voice` tests them. A computer voice is clearer than a person, so only the human recordings count as the result.
 
-**Result: not measured yet.**
+**Result with a computer voice (26 December 2026):** 6 of 6 mistakes caught, 4 false alarms in 132 correct words (3%). Some of those were spelling variants of डुकृञ्करणे, which the comparison now accepts.
+
+**Result with a person reciting: not measured yet.**
 
 ## Text
 

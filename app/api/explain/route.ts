@@ -1,4 +1,5 @@
 import { isLanguage, LANGUAGES } from "@/lib/languages";
+import { explainLimit, visitorOf } from "@/lib/limit";
 import { fail, failFrom } from "@/lib/respond";
 import { chat, speak } from "@/lib/sarvam";
 import { findVerse } from "@/lib/verses";
@@ -18,6 +19,8 @@ export async function POST(req: Request) {
   const id = `${verse.id}:${language}`;
   const cached = cache.get(id);
   if (cached) return Response.json(cached);
+
+  if (!explainLimit(visitorOf(req), Date.now())) return fail(429, "That is enough explanations for now. Come back in an hour.");
 
   try {
     const text = await chat(

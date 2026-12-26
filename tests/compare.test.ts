@@ -22,6 +22,13 @@ test("spelling variants and punctuation are not mistakes", () => {
   assert.ok(compare(V1, heard).marks.every((m) => m === "ok"));
 });
 
+// Real Saaras transcripts of the clips made by `npm run clips`.
+test("the forms Saaras gives for डुकृञ्करणे are not mistakes", () => {
+  for (const form of ["डुकृङ्करणे।", "डुकृन् करणे", "डुक्रिं करणे"]) {
+    assert.equal(compare(V1, V1.with(13, form).join(" ")).marks[13], "ok", form);
+  }
+});
+
 test("joined and split words are not mistakes", () => {
   assert.deepEqual(wrongIn(V1.join("")), []);
   assert.deepEqual(wrongIn(V1.join(" ").replace("मूढमते", "मूढ मते")), []);
