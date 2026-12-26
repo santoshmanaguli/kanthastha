@@ -15,9 +15,11 @@ async function call<T>(path: string, makeBody: () => FormData | string): Promise
   if (!key) throw new SarvamError(401, "SARVAM_API_KEY is not set");
   for (let attempt = 1; ; attempt++) {
     const body = makeBody();
+    const startedAt = Date.now();
     const headers: Record<string, string> = { "api-subscription-key": key };
     if (typeof body === "string") headers["Content-Type"] = "application/json";
     const res = await fetch(BASE + path, { method: "POST", headers, body, signal: AbortSignal.timeout(45_000) });
+    console.log(`[sarvam] ${path} -> ${res.status} in ${Date.now() - startedAt} ms`);
     if (res.ok) return (await res.json()) as T;
     const retry = res.status === 429 || res.status === 503;
     if (!retry || attempt === 3) throw new SarvamError(res.status, (await res.text()).slice(0, 500));

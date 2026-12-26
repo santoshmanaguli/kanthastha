@@ -7,10 +7,20 @@ Recite a Sanskrit verse from memory and see which words you missed.
 ## How it works
 
 1. The verse is covered. Uncover single words if you need help.
-2. Recite it. **Saaras v4** turns the Sanskrit into text.
+2. Recite it. A meter shows whether the microphone hears you, and words appear a few seconds after you sing them. **Saaras v4** turns the Sanskrit into text.
 3. The app compares that text with the verse and marks each word.
 4. The meaning is shown in Kannada, Marathi, Hindi or English, and **Bulbul v3** reads it aloud.
 5. Verses with mistakes come back tomorrow. Clean ones come back after a longer gap each time.
+
+## What talks to what
+
+    browser  ->  this app's server  ->  api.sarvam.ai
+             /api/listen   every 5 to 9 seconds while reciting   Saaras v4
+             /api/recite   the whole recording, after Stop       Saaras v4
+             /api/say      one word, read slowly                 Bulbul v3
+             /api/speak    the meaning, read aloud               Bulbul v3
+
+The browser never calls Sarvam itself, because that would expose the API key. The server prints a `[sarvam]` line in the terminal for every call.
 
 ## Design decisions
 
@@ -26,7 +36,7 @@ Recite a Sanskrit verse from memory and see which words you missed.
 - Speech-to-text can silently correct a mistake. The accuracy test below measures how often.
 - One letter off is shown as "not heard clearly", not as a mistake.
 - Lines may be repeated and are judged by the best repetition, so singing the lines in the wrong order is not reported.
-- Bulbul does not speak Sanskrit, so the app does not recite the verse.
+- Bulbul has no Sanskrit voice. Single words are read by its Kannada voice as a reading aid, not as a model for recitation.
 - Progress is stored in the browser, on one device.
 - Usage limits protect the Sarvam credits, but they are counted in memory by each server, so they are a brake and not a guarantee.
 

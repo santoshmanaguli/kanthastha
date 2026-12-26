@@ -19,8 +19,9 @@ export async function POST(req: Request) {
   if (!reciteLimit(visitorOf(req), Date.now())) return fail(429, "That is enough recitations for now. Come back in an hour.");
 
   try {
+    const startedAt = Date.now();
     const heard = (await Promise.all(parts.map((p) => transcribeSanskrit(p, "part.wav")))).join(" ");
-    return Response.json({ heard, ...compare(verse.lines, heard) });
+    return Response.json({ ms: Date.now() - startedAt, parts: parts.length, heard, ...compare(verse.lines, heard) });
   } catch (e) {
     return failFrom(e);
   }

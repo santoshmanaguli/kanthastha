@@ -53,6 +53,9 @@ export function toWav(samples: Float32Array): Blob {
   return new Blob([view], { type: "audio/wav" });
 }
 
+/** Cut mono samples at SAMPLE_RATE into WAV parts ready to send. */
+export const toParts = (samples: Float32Array): Blob[] => split(samples).map(toWav);
+
 type Decoded = { numberOfChannels: number; length: number; getChannelData(channel: number): Float32Array };
 
 /** Mix to one channel and cut into WAV parts ready to send. */
@@ -61,5 +64,5 @@ export function prepare(audio: Decoded): Blob[] {
   for (let c = 0; c < audio.numberOfChannels; c++) {
     audio.getChannelData(c).forEach((s, i) => (mono[i] += s / audio.numberOfChannels));
   }
-  return split(mono).map(toWav);
+  return toParts(mono);
 }
