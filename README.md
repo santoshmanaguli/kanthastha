@@ -25,6 +25,7 @@ Recite a Sanskrit verse from memory and see which words you missed.
 - It checks memory, not pronunciation or svara. Learn those from a teacher.
 - Speech-to-text can silently correct a mistake. The accuracy test below measures how often.
 - One letter off is shown as "not heard clearly", not as a mistake.
+- Lines may be repeated and are judged by the best repetition, so singing the lines in the wrong order is not reported.
 - Bulbul does not speak Sanskrit, so the app does not recite the verse.
 - Progress is stored in the browser, on one device.
 - Usage limits protect the Sarvam credits, but they are counted in memory by each server, so they are a brake and not a guarantee.
@@ -57,9 +58,9 @@ Then run `npm run eval`. The target is at least 5 of 6 mistakes caught, with fal
 
 For a quick check without recording, `npm run clips` makes the ten clips with a Bulbul voice and `npm run eval:voice` tests them. A computer voice is clearer than a person, so only the human recordings count as the result.
 
-**Result with a computer voice (26 December 2026):** 6 of 6 mistakes caught, 4 false alarms in 132 correct words (3%). Some of those were spelling variants of डुकृञ्करणे, which the comparison now accepts.
+**With a computer voice (26 December 2026):** 6 of 6 planned mistakes caught, 1 false alarm in 132 correct words (1%). The comparison was improved using these same clips, so expect new recordings to do a little worse.
 
-**Result with a person reciting: not measured yet.**
+**With a person singing:** four clips so far, with no planned mistakes labelled. They showed that singers repeat lines and return to the refrain, which the comparison now accepts. The full ten-clip test is still to be done.
 
 ## Text
 

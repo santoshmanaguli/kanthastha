@@ -10,7 +10,7 @@ const WORDS = wordsOf(VERSES[0]);
 async function main() {
   for (const file of readdirSync("audio").filter((f) => !f.startsWith("."))) {
     const heard = await transcribeFile(`audio/${file}`, "verbatim");
-    const { marks, extra } = compare(WORDS, heard);
+    const { marks, extra } = compare(VERSES[0].lines, heard);
     const shown = WORDS.map((w, k) => (marks[k] === "ok" ? w : marks[k] === "unsure" ? `${w}?` : `[${w}]`));
     console.log(`\n${file}${extra ? "  (something extra was said)" : ""}\n    heard:  ${heard}\n    marked: ${shown.join(" ")}`);
   }

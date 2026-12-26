@@ -2,7 +2,7 @@ import { compare } from "@/lib/compare";
 import { reciteLimit, visitorOf } from "@/lib/limit";
 import { fail, failFrom } from "@/lib/respond";
 import { transcribeSanskrit } from "@/lib/sarvam";
-import { findVerse, wordsOf } from "@/lib/verses";
+import { findVerse } from "@/lib/verses";
 
 export const maxDuration = 60;
 const MAX_PARTS = 6;
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
 
   try {
     const heard = (await Promise.all(parts.map((p) => transcribeSanskrit(p, "part.wav")))).join(" ");
-    return Response.json({ heard, ...compare(wordsOf(verse), heard) });
+    return Response.json({ heard, ...compare(verse.lines, heard) });
   } catch (e) {
     return failFrom(e);
   }

@@ -3,14 +3,15 @@ import { test } from "node:test";
 import { compare } from "../lib/compare";
 import { VERSES, wordsOf } from "../lib/verses";
 
+const LINES = VERSES[0].lines;
 const V1 = wordsOf(VERSES[0]);
 const wrongIn = (heard: string, words = V1) =>
-  compare(words, heard).marks.flatMap((m, i) => (m === "wrong" ? [words[i]] : []));
+  compare(LINES, heard).marks.flatMap((m, i) => (m === "wrong" ? [words[i]] : []));
 
 test("every verse matches itself", () => {
   for (const verse of VERSES) {
     const words = wordsOf(verse);
-    const r = compare(words, words.join(" "));
+    const r = compare(verse.lines, words.join(" "));
     assert.ok(r.marks.every((m) => m === "ok"), verse.id);
     assert.equal(r.extra, false);
     assert.equal(r.heardEnough, true);
@@ -19,13 +20,13 @@ test("every verse matches itself", () => {
 
 test("spelling variants and punctuation are not mistakes", () => {
   const heard = "भज गोविंदम् भज गोविंदं, गोविंदं भज मूढमते। संप्राप्ते संनिहिते काले न हि न हि रक्षति डुकृङ्करणे॥";
-  assert.ok(compare(V1, heard).marks.every((m) => m === "ok"));
+  assert.ok(compare(LINES, heard).marks.every((m) => m === "ok"));
 });
 
 // Real Saaras transcripts of the clips made by `npm run clips`.
 test("the forms Saaras gives for डुकृञ्करणे are not mistakes", () => {
   for (const form of ["डुकृङ्करणे।", "डुकृन् करणे", "डुक्रिं करणे"]) {
-    assert.equal(compare(V1, V1.with(13, form).join(" ")).marks[13], "ok", form);
+    assert.equal(compare(LINES, V1.with(13, form).join(" ")).marks[13], "ok", form);
   }
 });
 
@@ -52,7 +53,7 @@ test("stopping early marks the rest", () => {
 });
 
 test("a skipped word leaves its neighbours alone", () => {
-  assert.deepEqual(compare(V1, V1.toSpliced(9, 1).join(" ")).marks.map((m) => m[0]).join(""), "ooooooooowoooo");
+  assert.deepEqual(compare(LINES, V1.toSpliced(9, 1).join(" ")).marks.map((m) => m[0]).join(""), "ooooooooowoooo");
 });
 
 test("stopping after two lines keeps both lines right", () => {
@@ -60,15 +61,42 @@ test("stopping after two lines keeps both lines right", () => {
 });
 
 test("a one-letter difference is unsure, not wrong", () => {
-  const r = compare(V1, V1.with(12, "रक्षती").join(" "));
+  const r = compare(LINES, V1.with(12, "रक्षती").join(" "));
   assert.equal(r.marks[12], "unsure");
 });
 
 test("an added word is reported", () => {
-  assert.equal(compare(V1, [...V1, "हरे", "राम"].join(" ")).extra, true);
+  assert.equal(compare(LINES, [...V1, "हरे", "राम"].join(" ")).extra, true);
 });
 
 test("silence and unrelated speech are not graded", () => {
-  assert.equal(compare(V1, "").heardEnough, false);
-  assert.equal(compare(V1, "hello how are you").heardEnough, false);
+  assert.equal(compare(LINES, "").heardEnough, false);
+  assert.equal(compare(LINES, "hello how are you").heardEnough, false);
+});
+
+// Real Saaras transcripts of a person singing the verse, with lines repeated.
+const line = (n: number) => V1.slice(...[[0, 4], [4, 7], [7, 10], [10, 14]][n]);
+
+test("sung with repeated lines and a closing refrain, nothing is wrong or extra", () => {
+  const heard =
+    "भजगोविन्दं भजगोविन्दं गोविन्दं भज मूढमते। सम्प्राप्ते सन्निलिते काले। सम्प्राप्ते सन्निलिते काले। " +
+    "नहि नहि रक्षति दुड्कुं करणे। नहि नहि रक्षति दुड्कुं करणे। भजगोविन्दं भजगोविन्दं। गोविन्दं भज मूढमते";
+  const r = compare(LINES, heard);
+  assert.deepEqual(wrongIn(heard), []);
+  assert.equal(r.extra, false);
+});
+
+test("only two lines sung: the other two are missed", () => {
+  assert.deepEqual(wrongIn("भज गोविन्दं भज गोविन्दं गोविन्दं भज मूढमते"), [...line(2), ...line(3)]);
+});
+
+test("a line left out is missed even when others are repeated", () => {
+  const heard = [...line(0), ...line(1), ...line(3), ...line(3), ...line(0), ...line(1)].join(" ");
+  assert.deepEqual(wrongIn(heard), line(2));
+  assert.equal(compare(LINES, heard).extra, false);
+});
+
+test("a word skipped in every repetition is still caught", () => {
+  const short = line(2).slice(0, 2);
+  assert.deepEqual(wrongIn([...line(0), ...line(1), ...short, ...short, ...line(3)].join(" ")), ["काले"]);
 });

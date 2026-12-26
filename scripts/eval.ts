@@ -5,6 +5,7 @@
 import { readdirSync, writeFileSync } from "node:fs";
 import { compare, type Mark } from "../lib/compare";
 import type { SttMode } from "../lib/sarvam";
+import { VERSES } from "../lib/verses";
 import { transcribeFile } from "./audio-file";
 import { TAKES, WORDS } from "./takes";
 
@@ -23,7 +24,7 @@ async function run(mode: SttMode, files: string[], log: object[]) {
     }
     recorded++;
     const heard = demo ? take.said.join(" ") : await transcribeFile(`${dir}/${file}`, mode);
-    const { marks } = compare(WORDS, heard);
+    const { marks } = compare(VERSES[0].lines, heard);
     const flagged = marks.flatMap((m, k) => (m === "wrong" ? [k] : []));
     const hit = flagged.some((k) => take.wrong.includes(k));
     if (take.wrong.length) mistakes++;
