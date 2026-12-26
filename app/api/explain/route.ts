@@ -2,7 +2,7 @@ import { isLanguage, LANGUAGES } from "@/lib/languages";
 import { explainLimit, visitorOf } from "@/lib/limit";
 import { fail, failFrom } from "@/lib/respond";
 import { chat, speak } from "@/lib/sarvam";
-import { findVerse } from "@/lib/verses";
+import { findVerse, wordsOf } from "@/lib/verses";
 
 export const maxDuration = 60;
 
@@ -25,9 +25,10 @@ export async function POST(req: Request) {
   try {
     const text = await chat(
       `You explain Sanskrit verses to a learner in simple spoken ${LANGUAGES[language]}. ` +
-        "Use only the meaning you are given. Do not add stories, commentary, or claims about other texts. " +
+        "Restate only the meaning you are given. Do not add a lesson, a conclusion, stories or commentary of your own. " +
+        "Spell every divine name as it is in the Sanskrit verse, adapted to the script you write in. " +
         `Reply in ${LANGUAGES[language]} only, in at most four short sentences, with no headings, lists or Sanskrit quotations.`,
-      `Meaning of the verse: ${verse.meaning}`,
+      `Sanskrit verse, for the spelling of names only: ${wordsOf(verse).join(" ")}\n\nMeaning to restate: ${verse.meaning}`,
     );
     const answer = { text, audio: await speak(text, language) };
     cache.set(id, answer);
