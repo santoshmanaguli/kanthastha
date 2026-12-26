@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { prepare, SAMPLE_RATE } from "@/lib/audio";
 import type { Comparison, Mark } from "@/lib/compare";
 import { LANGUAGES, type LanguageCode } from "@/lib/languages";
 import { dueLabel, next, type Progress } from "@/lib/schedule";
@@ -8,11 +9,20 @@ import { VERSES, wordsOf } from "@/lib/verses";
 import { useRecorder } from "./useRecorder";
 
 type Result = Comparison & { heard: string };
-type Explanation = { text: string; audio: string };
 type Book = Record<string, Progress>;
 
 const STORE = "kanthastha:progress";
 const MARK_LABEL: Record<Mark, string> = { ok: "", unsure: "unclear", wrong: "missed or changed" };
+
+/** Turn any browser recording into WAV parts that Saaras accepts. */
+async function toParts(recording: Blob): Promise<Blob[]> {
+  const context = new OfflineAudioContext(1, 1, SAMPLE_RATE);
+  try {
+    return prepare(await context.decodeAudioData(await recording.arrayBuffer()));
+  } catch {
+    throw new Error("Nothing was recorded. Check your microphone and try again.");
+  }
+}
 
 async function post<T>(url: string, init: RequestInit): Promise<T> {
   const res = await fetch(url, { method: "POST", ...init }).catch(() => null);
@@ -36,10 +46,10 @@ export function Practice() {
   const [verseId, setVerseId] = useState(VERSES[0].id);
   const [shown, setShown] = useState<Set<number>>(new Set()); // words uncovered before reciting
   const [result, setResult] = useState<Result | null>(null);
-  const [busy, setBusy] = useState<"" | "listening" | "explaining">("");
+  const [busy, setBusy] = useState<"" | "listening" | "speaking">("");
   const [error, setError] = useState("");
   const [language, setLanguage] = useState<LanguageCode>("kn-IN");
-  const [explanation, setExplanation] = useState<Explanation | null>(null);
+  const [audio, setAudio] = useState("");
   const [book, setBook] = useState<Book>({});
   const [now, setNow] = useState(0);
   const current = useRef(verseId);
@@ -56,7 +66,7 @@ export function Practice() {
   const verse = VERSES.find((v) => v.id === verseId)!;
   const total = wordsOf(verse).length;
 
-  const recorder = useRecorder(async (audio) => {
+  const recorder = useRecorder(async (recording) => {
     const id = current.current;
     const peeked = shown.size > 0;
     setBusy("listening");
@@ -64,7 +74,7 @@ export function Practice() {
     try {
       const form = new FormData();
       form.append("verseId", id);
-      form.append("audio", audio, "recitation");
+      for (const part of await toParts(recording)) form.append("audio", part, "part.wav");
       const r = await post<Result>("/api/recite", { body: form });
       setResult(r);
       if (!r.heardEnough) return; // a bad recording says nothing about memory
@@ -92,20 +102,19 @@ export function Practice() {
   function choose(id: string) {
     current.current = id;
     setVerseId(id);
-    setExplanation(null);
+    setAudio("");
     reset();
   }
 
-  async function explain() {
-    setBusy("explaining");
+  async function listen() {
+    setBusy("speaking");
     setError("");
     try {
-      setExplanation(
-        await post<Explanation>("/api/explain", {
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ verseId, language }),
-        }),
-      );
+      const spoken = await post<{ audio: string }>("/api/speak", {
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ verseId, language }),
+      });
+      setAudio(spoken.audio);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -219,34 +228,28 @@ export function Practice() {
 
       <section className="meaning">
         <h2>Meaning</h2>
-        <p>{verse.meaning}</p>
-        <div className="controls">
-          <label>
-            Explain in{" "}
-            <select
-              value={language}
+        <div className="languages" role="group" aria-label="Language of the meaning">
+          {(Object.keys(LANGUAGES) as LanguageCode[]).map((code) => (
+            <button
+              key={code}
+              aria-pressed={code === language}
               disabled={locked}
-              onChange={(e) => {
-                setLanguage(e.target.value as LanguageCode);
-                setExplanation(null);
+              onClick={() => {
+                setLanguage(code);
+                setAudio("");
               }}
             >
-              {Object.entries(LANGUAGES).map(([code, name]) => (
-                <option key={code} value={code}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button disabled={locked} onClick={explain}>
-            {busy === "explaining" ? "Preparing" : "Explain aloud"}
-          </button>
+              {LANGUAGES[code]}
+            </button>
+          ))}
         </div>
-        {explanation && (
-          <>
-            <p lang={language}>{explanation.text}</p>
-            <audio key={explanation.audio.length} controls autoPlay src={`data:audio/wav;base64,${explanation.audio}`} />
-          </>
+        <p lang={language}>{verse.meaning[language]}</p>
+        {audio ? (
+          <audio controls autoPlay src={`data:audio/wav;base64,${audio}`} />
+        ) : (
+          <button disabled={locked} onClick={listen}>
+            {busy === "speaking" ? "Preparing" : `Listen in ${LANGUAGES[language]}`}
+          </button>
         )}
       </section>
 

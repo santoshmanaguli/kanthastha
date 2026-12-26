@@ -9,3 +9,4 @@ audio/*
 !audio/.gitkeep
 audio-synthetic
 results-*.json
+AGENTS.md

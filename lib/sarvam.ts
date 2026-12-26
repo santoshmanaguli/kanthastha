@@ -42,24 +42,6 @@ export async function transcribeSanskrit(audio: Blob, filename: string, mode: St
   return transcript ?? "";
 }
 
-/** Sarvam 105B, conversations variant (reasoning off, so all tokens go to the answer). */
-export async function chat(system: string, user: string) {
-  const res = await call<{ choices: { message: { content: string | null } }[] }>("/v2/chat/completions", () =>
-    JSON.stringify({
-      model: "sarvam-105b-conversations",
-      temperature: 0.2,
-      max_tokens: 600,
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
-      ],
-    }),
-  );
-  const text = res.choices[0]?.message.content?.trim();
-  if (!text) throw new SarvamError(502, "The language model returned no text");
-  return text;
-}
-
 /** Bulbul: text to speech. Returns base64 WAV. It does not support Sanskrit. */
 export async function speak(text: string, languageCode: string, voice: { speaker?: string; pace?: number } = {}) {
   const res = await call<{ audios: string[] }>("/text-to-speech", () =>

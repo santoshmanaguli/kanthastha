@@ -9,7 +9,7 @@ Recite a Sanskrit verse from memory and see which words you missed.
 1. The verse is covered. Uncover single words if you need help.
 2. Recite it. **Saaras v4** turns the Sanskrit into text.
 3. The app compares that text with the verse and marks each word.
-4. **Sarvam 105B** explains the verse in Kannada, Marathi, Hindi or English, and **Bulbul v3** reads the explanation aloud.
+4. The meaning is shown in Kannada, Marathi, Hindi or English, and **Bulbul v3** reads it aloud.
 5. Verses with mistakes come back tomorrow. Clean ones come back after a longer gap each time.
 
 ## Design decisions
@@ -17,7 +17,8 @@ Recite a Sanskrit verse from memory and see which words you missed.
 - **The marking uses no language model.** `lib/compare.ts` aligns letters with edit distance, so the same transcript always gets the same marks.
 - **Letters are compared, not words,** because speech-to-text joins and splits Sanskrit words. Spelling variants such as गोविन्दं and गोविंदं count as the same.
 - **Saaras is not told the expected verse.** Its `keyterms` option would push it to hear the right words and hide mistakes.
-- **Explanations come only from a hand-written meaning** in `lib/verses.ts`.
+- **Translations are fixed text** in `lib/verses.ts`. We tried generating them with Sarvam 105B, but it added lines and dropped words, which is not acceptable for a sacred text.
+- **Long recordings are cut at the quietest moment.** A sung verse is often longer than the 30 seconds Saaras accepts in one request.
 
 ## Limits
 
@@ -40,7 +41,7 @@ Needs Node 20.11 or newer and a Sarvam API key.
 
 ## Accuracy test
 
-Record verse 1 ten times and save the clips in `audio/` as `01.m4a` to `10.m4a`, each under 30 seconds.
+Record verse 1 ten times and save the clips in `audio/` as `01` to `10`, in MP3, M4A or WAV. `npm run hear` shows what Saaras hears in any file there.
 
 | Clip | Say |
 |---|---|

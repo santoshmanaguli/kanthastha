@@ -2,9 +2,10 @@
 //   npm run eval:demo    simulated transcripts, no API key
 //   npm run eval         your recordings in ./audio, named 01.m4a to 10.m4a
 //   npm run eval:voice   computer-made clips in ./audio-synthetic (run npm run clips first)
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, writeFileSync } from "node:fs";
 import { compare, type Mark } from "../lib/compare";
-import { transcribeSanskrit, type SttMode } from "../lib/sarvam";
+import type { SttMode } from "../lib/sarvam";
+import { transcribeFile } from "./audio-file";
 import { TAKES, WORDS } from "./takes";
 
 const demo = process.argv.includes("--demo");
@@ -21,7 +22,7 @@ async function run(mode: SttMode, files: string[], log: object[]) {
       continue;
     }
     recorded++;
-    const heard = demo ? take.said.join(" ") : await transcribeSanskrit(new Blob([readFileSync(`${dir}/${file}`)]), file!, mode);
+    const heard = demo ? take.said.join(" ") : await transcribeFile(`${dir}/${file}`, mode);
     const { marks } = compare(WORDS, heard);
     const flagged = marks.flatMap((m, k) => (m === "wrong" ? [k] : []));
     const hit = flagged.some((k) => take.wrong.includes(k));

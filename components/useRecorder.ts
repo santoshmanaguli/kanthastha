@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-const LIMIT_SECONDS = 28; // Saaras accepts at most 30 seconds per request
+const LIMIT_SECONDS = 90; // six parts at most, see lib/audio.ts
 
 /** Records from the microphone. `onDone` receives the finished recording. */
 export function useRecorder(onDone: (audio: Blob) => void) {

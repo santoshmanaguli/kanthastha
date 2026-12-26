@@ -23,6 +23,6 @@ export function createLimit(perVisitor: number, total: number) {
 }
 
 export const reciteLimit = createLimit(30, 120);
-export const explainLimit = createLimit(8, 30);
+export const speakLimit = createLimit(16, 60);
 
 export const visitorOf = (req: Request) => req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";

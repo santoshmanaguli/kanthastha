@@ -35,42 +35,56 @@ export function compare(expected: string[], heard: string): Comparison {
     .split(/\s+/)
     .flatMap((w) => [...normalise(w)]);
 
-  // d[i][j] = fewest edits turning the first i verse letters into the first j heard letters
-  const d = Array.from({ length: a.length + 1 }, (_, i) =>
-    Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)),
-  );
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
-      const swap = d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1);
-      d[i][j] = Math.min(swap, d[i - 1][j] + 1, d[i][j - 1] + 1);
+  // Two ways of explaining a transcript can need equally many edits. Starting a gap costs a
+  // little extra, and less at the start of a word, so that a skipped word is seen as one whole
+  // missing word and not as letters missing from its neighbours. Costs are times 10.
+  const EDIT = 10;
+  const opening = (i: number) => (i === 0 || i === a.length || owner[i] !== owner[i - 1] ? 3 : 5);
+
+  // Lowest cost of aligning the first i verse letters with the first j heard letters, ending in:
+  const table = () => Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(Infinity));
+  const pair = table(); // a verse letter against a heard letter
+  const missing = table(); // a verse letter that was not heard
+  const added = table(); // a heard letter that is not in the verse
+  const best = (i: number, j: number) => Math.min(pair[i][j], missing[i][j], added[i][j]);
+  pair[0][0] = 0;
+  for (let i = 0; i <= a.length; i++) {
+    for (let j = 0; j <= b.length; j++) {
+      if (i && j) pair[i][j] = best(i - 1, j - 1) + (a[i - 1] === b[j - 1] ? 0 : EDIT);
+      if (i) missing[i][j] = EDIT + Math.min(missing[i - 1][j], best(i - 1, j) + opening(i - 1));
+      if (j) added[i][j] = EDIT + Math.min(added[i][j - 1], best(i, j - 1) + opening(i));
     }
   }
 
-  // Walk back through the table to see where the edits happened
+  // Walk back through the tables to see where the edits happened
   const edits = words.map(() => 0);
   let matched = 0;
   let extraRun = 0;
   let longestExtra = 0;
   let i = a.length;
   let j = b.length;
+  const cheapest = () => [pair, missing, added].find((t) => t[i][j] === best(i, j))!;
+  let from = cheapest();
   while (i > 0 || j > 0) {
-    const same = i > 0 && j > 0 && a[i - 1] === b[j - 1];
-    if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + (same ? 0 : 1)) {
-      if (same) matched++;
+    const cost = from[i][j];
+    if (from === pair) {
+      if (a[i - 1] === b[j - 1]) matched++;
       else edits[owner[i - 1]]++;
-      extraRun = 0;
       i--;
       j--;
-    } else if (i > 0 && d[i][j] === d[i - 1][j] + 1) {
-      edits[owner[i - 1]]++; // verse letter not heard
-      extraRun = 0;
+      from = cheapest();
+    } else if (from === missing) {
+      edits[owner[i - 1]]++;
       i--;
+      if (cost !== EDIT + missing[i][j]) from = cheapest();
     } else {
       const insideWord = i > 0 && i < a.length && owner[i - 1] === owner[i];
       if (insideWord) edits[owner[i]]++;
       else longestExtra = Math.max(longestExtra, ++extraRun);
       j--;
+      if (cost !== EDIT + added[i][j]) from = cheapest();
     }
+    if (from !== added) extraRun = 0;
   }
 
   return {

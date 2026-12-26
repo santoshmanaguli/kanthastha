@@ -51,6 +51,14 @@ test("stopping early marks the rest", () => {
   assert.deepEqual(wrongIn(V1.slice(0, 12).join(" ")), ["रक्षति", "डुकृञ्करणे"]);
 });
 
+test("a skipped word leaves its neighbours alone", () => {
+  assert.deepEqual(compare(V1, V1.toSpliced(9, 1).join(" ")).marks.map((m) => m[0]).join(""), "ooooooooowoooo");
+});
+
+test("stopping after two lines keeps both lines right", () => {
+  assert.deepEqual(wrongIn("भज गोविन्दं भज गोविन्दं गोविन्दं भज मूढमते"), V1.slice(7));
+});
+
 test("a one-letter difference is unsure, not wrong", () => {
   const r = compare(V1, V1.with(12, "रक्षती").join(" "));
   assert.equal(r.marks[12], "unsure");
