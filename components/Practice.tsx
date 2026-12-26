@@ -37,7 +37,8 @@ async function post<T>(url: string, body: FormData | object): Promise<T> {
 function summary(r: Result, peeked: boolean): string {
   const missed = r.marks.filter((m) => m === "wrong").length;
   const unsure = r.marks.filter((m) => m === "unsure").length;
-  if (!r.heard.trim()) return "Sound was recorded, but no words were recognised. Sing closer to the microphone, a little slower.";
+  if (!r.heard.trim())
+    return "Sound was recorded, but no words were recognised. Sing closer to the microphone, a little slower.";
   if (!r.heardEnough) return "That did not sound like this verse. Try again.";
   if (missed) return `${missed} ${missed === 1 ? "word" : "words"} missed or changed. This verse comes back tomorrow.`;
   if (r.extra) return "Every word is there, but something extra was said. This verse comes back tomorrow.";
@@ -180,162 +181,175 @@ export function Practice() {
         ))}
       </nav>
 
-      <section className="slate" aria-label={verse.title}>
-        <div className="verse">
-          {verse.lines.map((words, l) => (
-            <p key={l}>
-              {words.map((word) => {
-                const k = index++;
-                const heardLive = !result && live[k] && live[k] !== "wrong" ? "live" : undefined;
-                const mark = result?.heardEnough ? result.marks[k] : heardLive;
-                const open = mark || shown.has(k);
-                return (
-                  <button
-                    key={k}
-                    className={`word ${open ? (mark ?? "peeked") : "covered"}`}
-                    disabled={locked}
-                    aria-label={open ? undefined : `Uncover word ${k + 1}`}
-                    title={open ? "Hear this word slowly" : undefined}
-                    onClick={() => (open ? sayWord(k) : setShown(new Set(shown).add(k)))}
-                  >
-                    <span lang="sa">{word}</span>
-                    {letters && <small>{reading(word)}</small>}
-                    {result && mark && mark !== "ok" && mark !== "live" && (
-                      <span className="sr"> ({MARK_LABEL[mark]})</span>
-                    )}
-                  </button>
-                );
-              })}
-            </p>
-          ))}
-        </div>
-
-        {recorder.recording && (
-          <div className={`meter ${level}`}>
-            <div className="bar" aria-hidden="true">
-              <span style={{ width: `${meterPercent(recorder.level)}%` }} />
-            </div>
-            <p role="status">{warming ? "Listening." : LEVEL_LABEL[level]}</p>
-          </div>
-        )}
-
-        <div className="controls">
-          {recorder.recording ? (
-            <button className="main live" onClick={recorder.stop}>
-              Stop and check
-            </button>
-          ) : result ? (
-            <button className="main" disabled={locked} onClick={reset}>
-              Cover and try again
-            </button>
-          ) : (
-            <button className="main" disabled={locked} onClick={begin}>
-              {busy === "checking" ? "Checking" : "Start reciting"}
-            </button>
-          )}
-          {!result && !recorder.recording && (
-            <button
-              disabled={locked}
-              onClick={() => setShown(allShown ? new Set() : new Set(Array.from({ length: total }, (_, k) => k)))}
-            >
-              {allShown ? "Cover the verse" : "Show the verse"}
-            </button>
-          )}
-          {recorder.recording ? (
-            <span className="time">
-              {recorder.seconds} of {recorder.limit} seconds
-            </span>
-          ) : (
-            <label>
-              <input type="checkbox" checked={letters} onChange={(e) => setLetters(e.target.checked)} /> English letters
-            </label>
-          )}
-        </div>
-        {letters && !recorder.recording && (
-          <p className="hint">Tap an uncovered word to hear it slowly. Read aa as in father, ee as in see, e as in they.</p>
-        )}
-      </section>
-
-      {recorder.mics.length > 1 && (
-        <p className="mic">
-          <label>
-            Microphone{" "}
-            <select value={recorder.micId} disabled={locked} onChange={(e) => recorder.chooseMic(e.target.value)}>
-              {recorder.mics.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name || "Unnamed microphone"}
-                </option>
+      <div className="columns">
+        <div>
+          <section className="slate" aria-label={verse.title}>
+            <div className="verse">
+              {verse.lines.map((words, l) => (
+                <p key={l}>
+                  {words.map((word) => {
+                    const k = index++;
+                    const heardLive = !result && live[k] && live[k] !== "wrong" ? "live" : undefined;
+                    const mark = result?.heardEnough ? result.marks[k] : heardLive;
+                    const open = mark || shown.has(k);
+                    return (
+                      <button
+                        key={k}
+                        className={`word ${open ? (mark ?? "peeked") : "covered"}`}
+                        disabled={locked}
+                        aria-label={open ? undefined : `Uncover word ${k + 1}`}
+                        title={open ? "Hear this word slowly" : undefined}
+                        onClick={() => (open ? sayWord(k) : setShown(new Set(shown).add(k)))}
+                      >
+                        <span lang="sa">{word}</span>
+                        {letters && <small>{reading(word)}</small>}
+                        {result && mark && mark !== "ok" && mark !== "live" && (
+                          <span className="sr"> ({MARK_LABEL[mark]})</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </p>
               ))}
-            </select>
-          </label>
-        </p>
-      )}
+            </div>
 
-      <div role="status" className="status">
-        {recorder.recording && <p>Words appear on the slate a few seconds after you sing them.</p>}
-        {busy === "checking" && <p>Checking the whole recitation.</p>}
-        {result && <p className="verdict">{summary(result, shown.size > 0)}</p>}
-        {result && (
-          <p className="heard">
-            Heard: <span lang="sa">{result.heard || "no words"}</span>
-          </p>
-        )}
-      </div>
-      {(error || recorder.error) && (
-        <p role="alert" className="error">
-          {error || recorder.error}
-        </p>
-      )}
-      {result?.heardEnough && (
-        <p className="legend">
-          <span className="word wrong">red, struck</span> missed or changed
-          <span className="word unsure">dotted</span> not heard clearly
-        </p>
-      )}
-      {result && (
-        <details>
-          <summary>How this was checked</summary>
-          <ol>
-            <li>
-              Your recording went to this app&apos;s server in {result.parts} {result.parts === 1 ? "part" : "parts"}.
-            </li>
-            <li>The server sent it to Sarvam&apos;s Saaras v4, which wrote down the words in {(result.ms / 1000).toFixed(1)} seconds.</li>
-            <li>The app compared those words with the verse, letter by letter. No AI is used for the marking.</li>
-          </ol>
-        </details>
-      )}
+            {recorder.recording && (
+              <div className={`meter ${level}`}>
+                <div className="bar" aria-hidden="true">
+                  <span style={{ width: `${meterPercent(recorder.level)}%` }} />
+                </div>
+                <p role="status">{warming ? "Listening." : LEVEL_LABEL[level]}</p>
+              </div>
+            )}
 
-      <section className="meaning">
-        <h2>Meaning</h2>
-        <div className="languages" role="group" aria-label="Language of the meaning">
-          {(Object.keys(LANGUAGES) as LanguageCode[]).map((code) => (
-            <button
-              key={code}
-              aria-pressed={code === language}
-              disabled={locked}
-              onClick={() => {
-                setLanguage(code);
-                setAudio("");
-              }}
-            >
-              {LANGUAGES[code]}
-            </button>
-          ))}
+            <div className="controls">
+              {recorder.recording ? (
+                <button className="main live" onClick={recorder.stop}>
+                  Stop and check
+                </button>
+              ) : result ? (
+                <button className="main" disabled={locked} onClick={reset}>
+                  Cover and try again
+                </button>
+              ) : (
+                <button className="main" disabled={locked} onClick={begin}>
+                  {busy === "checking" ? "Checking" : "Start reciting"}
+                </button>
+              )}
+              {!result && !recorder.recording && (
+                <button
+                  disabled={locked}
+                  onClick={() => setShown(allShown ? new Set() : new Set(Array.from({ length: total }, (_, k) => k)))}
+                >
+                  {allShown ? "Cover the verse" : "Show the verse"}
+                </button>
+              )}
+              {recorder.recording ? (
+                <span className="time">
+                  {recorder.seconds} of {recorder.limit} seconds
+                </span>
+              ) : (
+                <label>
+                  <input type="checkbox" checked={letters} onChange={(e) => setLetters(e.target.checked)} /> English
+                  letters
+                </label>
+              )}
+            </div>
+            {letters && !recorder.recording && (
+              <p className="hint">
+                Tap an uncovered word to hear it slowly. Read aa as in father, ee as in see, e as in they.
+              </p>
+            )}
+          </section>
+
+          {recorder.mics.length > 1 && (
+            <p className="mic">
+              <label>
+                Microphone{" "}
+                <select value={recorder.micId} disabled={locked} onChange={(e) => recorder.chooseMic(e.target.value)}>
+                  {recorder.mics.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name || "Unnamed microphone"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </p>
+          )}
+
+          <div role="status" className="status">
+            {recorder.recording && <p>Words appear on the slate a few seconds after you sing them.</p>}
+            {busy === "checking" && <p>Checking the whole recitation.</p>}
+            {result && <p className="verdict">{summary(result, shown.size > 0)}</p>}
+            {result && (
+              <p className="heard">
+                Heard: <span lang="sa">{result.heard || "no words"}</span>
+              </p>
+            )}
+          </div>
+          {(error || recorder.error) && (
+            <p role="alert" className="error">
+              {error || recorder.error}
+            </p>
+          )}
+          {result?.heardEnough && (
+            <p className="legend">
+              <span className="word wrong">red, struck</span> missed or changed
+              <span className="word unsure">dotted</span> not heard clearly
+            </p>
+          )}
+          {result && (
+            <details>
+              <summary>How this was checked</summary>
+              <ol>
+                <li>
+                  Your recording went to this app&apos;s server in {result.parts}{" "}
+                  {result.parts === 1 ? "part" : "parts"}.
+                </li>
+                <li>
+                  The server sent it to Sarvam&apos;s Saaras v4, which wrote down the words in{" "}
+                  {(result.ms / 1000).toFixed(1)} seconds.
+                </li>
+                <li>The app compared those words with the verse, letter by letter. No AI is used for the marking.</li>
+              </ol>
+            </details>
+          )}
         </div>
-        <p lang={language}>{verse.meaning[language]}</p>
-        {audio ? (
-          <audio controls autoPlay src={`data:audio/wav;base64,${audio}`} />
-        ) : (
-          <button disabled={locked} onClick={() => play("/api/speak", { verseId, language }, setAudio)}>
-            {busy === "speaking" ? "Preparing" : `Listen in ${LANGUAGES[language]}`}
-          </button>
-        )}
-      </section>
 
-      <footer>
-        Checks which words you remembered. It does not judge pronunciation or svara, and the slow voice is a computer. Learn
-        recitation from a teacher.
-      </footer>
+        <aside>
+          <section className="meaning">
+            <h2>Meaning</h2>
+            <div className="languages" role="group" aria-label="Language of the meaning">
+              {(Object.keys(LANGUAGES) as LanguageCode[]).map((code) => (
+                <button
+                  key={code}
+                  aria-pressed={code === language}
+                  disabled={locked}
+                  onClick={() => {
+                    setLanguage(code);
+                    setAudio("");
+                  }}
+                >
+                  {LANGUAGES[code]}
+                </button>
+              ))}
+            </div>
+            <p lang={language}>{verse.meaning[language]}</p>
+            {audio ? (
+              <audio controls autoPlay src={`data:audio/wav;base64,${audio}`} />
+            ) : (
+              <button disabled={locked} onClick={() => play("/api/speak", { verseId, language }, setAudio)}>
+                {busy === "speaking" ? "Preparing" : `Listen in ${LANGUAGES[language]}`}
+              </button>
+            )}
+          </section>
+
+          <footer>
+            Checks which words you remembered. It does not judge pronunciation or svara, and the slow voice is a
+            computer. Learn recitation from a teacher.
+          </footer>
+        </aside>
+      </div>
     </main>
   );
 }
