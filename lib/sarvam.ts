@@ -1,4 +1,6 @@
 // The only file that talks to Sarvam. Server side only: it reads the API key.
+import { WebSocket } from "ws";
+
 const BASE = process.env.SARVAM_BASE_URL ?? "https://api.sarvam.ai";
 
 export class SarvamError extends Error {
@@ -10,9 +12,15 @@ export class SarvamError extends Error {
   }
 }
 
-async function call<T>(path: string, makeBody: () => FormData | string): Promise<T> {
-  const key = process.env.SARVAM_API_KEY;
+/** Trimmed, because a key pasted into a settings page can bring a line break with it. */
+function apiKey(): string {
+  const key = process.env.SARVAM_API_KEY?.trim();
   if (!key) throw new SarvamError(401, "SARVAM_API_KEY is not set");
+  return key;
+}
+
+async function call<T>(path: string, makeBody: () => FormData | string): Promise<T> {
+  const key = apiKey();
   for (let attempt = 1; ; attempt++) {
     const body = makeBody();
     const startedAt = Date.now();
@@ -61,9 +69,9 @@ export function openRealtime(): WebSocket {
     stream_type: "fast",
     sample_rate: "16000",
   });
-  return new WebSocket(`${BASE.replace(/^http/, "ws")}/speech-to-text-realtime/ws?${query}`, [
-    `api-subscription-key.${process.env.SARVAM_API_KEY}`,
-  ]);
+  return new WebSocket(`${BASE.replace(/^http/, "ws")}/speech-to-text-realtime/ws?${query}`, {
+    headers: { "api-subscription-key": apiKey() },
+  });
 }
 
 /** Bulbul: text to speech. Returns base64 WAV. It does not support Sanskrit. */
