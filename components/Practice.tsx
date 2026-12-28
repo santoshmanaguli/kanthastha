@@ -6,9 +6,10 @@ import { compare, type Comparison, type Mark } from "@/lib/compare";
 import { hasVoice, LANGUAGES, type LanguageCode } from "@/lib/languages";
 import { LIBRARY, wordsOf, type Text } from "@/lib/library";
 import { reading } from "@/lib/reading";
-import { inScript } from "@/lib/script";
+import { inScript, toDevanagari } from "@/lib/script";
 import { next, type Progress } from "@/lib/schedule";
 import { openLive } from "./live";
+import { post } from "./post";
 import { MicPanel } from "./MicPanel";
 import { TextPicker } from "./TextPicker";
 import { useRecorder } from "./useRecorder";
@@ -20,18 +21,6 @@ const STORE = "kanthastha:progress";
 const MARK_LABEL: Record<Mark, string> = { ok: "", unsure: "unclear", wrong: "missed or changed" };
 const OWN = "kanthastha:own";
 const MAIN: LanguageCode[] = ["kn-IN", "mr-IN", "hi-IN", "en-IN"];
-
-async function post<T>(url: string, body: FormData | object): Promise<T> {
-  const init: RequestInit =
-    body instanceof FormData
-      ? { body }
-      : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
-  const res = await fetch(url, { method: "POST", ...init }).catch(() => null);
-  if (!res) throw new Error("Could not reach the app. Check your connection and try again.");
-  const answer = await res.json().catch(() => null);
-  if (!res.ok || !answer) throw new Error(answer?.error ?? "Something went wrong. Try again.");
-  return answer as T;
-}
 
 function summary(r: Result, peeked: boolean): string {
   const missed = r.marks.filter((m) => m === "wrong").length;
@@ -183,8 +172,9 @@ export function Practice() {
   useEffect(() => {
     if (meaning !== undefined) return;
     const english = verse.meaning["en-IN"];
+    const words = verse.lines.map((l) => l.join(" ")).join("\n");
     const body = {
-      text: english ?? verse.lines.map((l) => l.join(" ")).join("\n"),
+      text: english ?? (verse.language === "sa-IN" ? toDevanagari(words) : words), // the letters may be Kannada
       from: english ? "en-IN" : verse.language,
       to: language,
     };

@@ -19,14 +19,19 @@ function apiKey(): string {
   return key;
 }
 
-async function call<T>(path: string, makeBody: () => FormData | string): Promise<T> {
+async function call<T>(path: string, makeBody?: () => FormData | string): Promise<T> {
   const key = apiKey();
   for (let attempt = 1; ; attempt++) {
-    const body = makeBody();
+    const body = makeBody?.();
     const startedAt = Date.now();
     const headers: Record<string, string> = { "api-subscription-key": key };
     if (typeof body === "string") headers["Content-Type"] = "application/json";
-    const res = await fetch(BASE + path, { method: "POST", headers, body, signal: AbortSignal.timeout(45_000) });
+    const res = await fetch(BASE + path, {
+      method: body === undefined ? "GET" : "POST",
+      headers,
+      body,
+      signal: AbortSignal.timeout(45_000),
+    });
     console.log(`[sarvam] ${path} -> ${res.status} in ${Date.now() - startedAt} ms`);
     if (res.ok) return (await res.json()) as T;
     const retry = res.status === 429 || res.status === 503;
@@ -72,6 +77,43 @@ export function openRealtime(language: string): WebSocket {
   return new WebSocket(`${BASE.replace(/^http/, "ws")}/speech-to-text-realtime/ws?${query}`, {
     headers: { "api-subscription-key": apiKey() },
   });
+}
+
+type Block = { text: string; layout_tag: string; reading_order: number };
+const NOT_TEXT = /header|footer|page.?number|image|figure/i;
+
+/** Document AI: start reading a photo of a page. Without a language it reads any Indian script. */
+export async function startReading(photo: Blob): Promise<string> {
+  const { job_id } = await call<{ job_id: string }>("/doc-ai/v1/job/parse", () => {
+    const form = new FormData();
+    form.append("file", photo, "page.jpg");
+    form.append("output_format", "json");
+    form.append("content_type", "printed");
+    form.append("auto_orient", "true");
+    return form;
+  });
+  return job_id;
+}
+
+/** The text of the page, or null while Sarvam is still reading it. */
+export async function readingResult(job: string): Promise<string | null> {
+  const { status } = await call<{ status: string }>(`/doc-ai/v1/job/${job}/status`);
+  if (status === "failed" || status === "rejected") throw new SarvamError(422, `The page was ${status}`);
+  if (status !== "completed" && status !== "partially_completed") return null;
+  const { documents } = await call<{ documents: { pages: { blocks: Block[] }[] }[] }>(`/doc-ai/v1/job/${job}/results`);
+  return documents
+    .flatMap((d) => d.pages)
+    .flatMap((p) =>
+      p.blocks.filter((b) => !NOT_TEXT.test(b.layout_tag)).sort((a, b) => a.reading_order - b.reading_order),
+    )
+    .map((b) =>
+      b.text
+        .replace(/<br\s*\/?>|<\/(p|tr|div)>/gi, "\n")
+        .replace(/<[^>]+>/g, " ")
+        .trim(),
+    ) // prettier-ignore
+    .filter(Boolean)
+    .join("\n");
 }
 
 /** Bulbul: text to speech. Returns base64 WAV. It does not support Sanskrit. */

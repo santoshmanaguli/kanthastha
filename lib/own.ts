@@ -10,12 +10,12 @@ export const OWN_GROUP = "Your own";
  */
 export function parseOwn(title: string, language: SourceLanguage, pasted: string, id: string): Text[] {
   const parts: string[][][] = [];
-  for (const block of pasted.split(/\n\s*\n|॥\s*[\d०-९೦-೯]+\s*॥/)) {
+  for (const block of pasted.replace(/\|\|/g, "॥").split(/\n\s*\n|॥\s*\p{Nd}+\s*(?:॥|\n|$)/u)) {
     let part: string[][] = [];
     for (const row of block.split(/[\n।॥|]+/)) {
       const words = row
         .replace(/[^\u0900-\u0D7F\s]/g, " ") // Indian scripts only
-        .replace(/[०-९೦-೯]/g, " ")
+        .replace(/\p{Nd}/gu, " ")
         .split(/\s+/)
         .filter(Boolean);
       if (!words.length) continue;

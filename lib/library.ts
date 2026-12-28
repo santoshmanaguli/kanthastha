@@ -148,7 +148,7 @@ export const LIBRARY: Text[] = [
   },
   {
     id: "vakratunda",
-    title: "Vakratunda Mahakaya",
+    title: "Vakratunda Mahakaya (Ganesha)",
     group: "Daily prayers",
     language: "sa-IN",
     lines: [line("वक्रतुण्ड महाकाय"), line("सूर्यकोटिसमप्रभ"), line("निर्विघ्नं कुरु मे देव"), line("सर्वकार्येषु सर्वदा")],
@@ -186,7 +186,7 @@ export const LIBRARY: Text[] = [
   },
   {
     id: "saraswati-vandana",
-    title: "Ya Kundendu",
+    title: "Ya Kundendu (Saraswati)",
     group: "Stotras to a deity",
     language: "sa-IN",
     lines: [
@@ -202,7 +202,7 @@ export const LIBRARY: Text[] = [
   },
   {
     id: "shantakaram",
-    title: "Shantakaram",
+    title: "Shantakaram (Vishnu)",
     group: "Stotras to a deity",
     language: "sa-IN",
     lines: [
@@ -218,7 +218,7 @@ export const LIBRARY: Text[] = [
   },
   {
     id: "karpura-gauram",
-    title: "Karpura Gauram",
+    title: "Karpura Gauram (Shiva)",
     group: "Stotras to a deity",
     language: "sa-IN",
     lines: [
@@ -234,7 +234,7 @@ export const LIBRARY: Text[] = [
   },
   {
     id: "sarva-mangala",
-    title: "Sarva Mangala Mangalye",
+    title: "Sarva Mangala Mangalye (Durga)",
     group: "Stotras to a deity",
     language: "sa-IN",
     lines: [line("सर्वमङ्गलमाङ्गल्ये"), line("शिवे सर्वार्थसाधिके"), line("शरण्ये त्र्यम्बके गौरि"), line("नारायणि नमोऽस्तु ते")],
@@ -245,7 +245,7 @@ export const LIBRARY: Text[] = [
   },
   {
     id: "lingashtakam-1",
-    title: "Lingashtakam 1",
+    title: "Lingashtakam 1 (Shiva)",
     group: "Stotras to a deity",
     language: "sa-IN",
     lines: [
@@ -261,7 +261,7 @@ export const LIBRARY: Text[] = [
   },
   {
     id: "madhurashtakam-1",
-    title: "Madhurashtakam 1",
+    title: "Madhurashtakam 1 (Krishna)",
     group: "Stotras to a deity",
     language: "sa-IN",
     lines: [line("अधरं मधुरं वदनं मधुरं"), line("नयनं मधुरं हसितं मधुरम्"), line("हृदयं मधुरं गमनं मधुरं"), line("मधुराधिपतेरखिलं मधुरम्")],
@@ -272,7 +272,7 @@ export const LIBRARY: Text[] = [
   },
   {
     id: "achyutashtakam-1",
-    title: "Achyutashtakam 1",
+    title: "Achyutashtakam 1 (Vishnu)",
     group: "Stotras to a deity",
     language: "sa-IN",
     lines: [
@@ -379,7 +379,7 @@ export const LIBRARY: Text[] = [
   },
   {
     id: "sukhakarta",
-    title: "Sukhakarta Dukhaharta (Marathi)",
+    title: "Sukhakarta Dukhaharta (Ganesha, Marathi)",
     group: "Bhajans and aartis",
     language: "mr-IN",
     lines: [

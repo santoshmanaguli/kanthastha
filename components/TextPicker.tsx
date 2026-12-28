@@ -1,12 +1,9 @@
 import { useState } from "react";
-import { LANGUAGES, type SourceLanguage } from "@/lib/languages";
 import { LIBRARY, type Text } from "@/lib/library";
-import { OWN_GROUP, parseOwn } from "@/lib/own";
+import { OWN_GROUP } from "@/lib/own";
 import { dueLabel, type Progress } from "@/lib/schedule";
-
-const WRITTEN_IN: SourceLanguage[] = [
-  "sa-IN", "hi-IN", "kn-IN", "mr-IN", "te-IN", "ta-IN", "ml-IN", "gu-IN", "bn-IN", "od-IN", "pa-IN",
-]; // prettier-ignore
+import { search } from "@/lib/search";
+import { AddText } from "./AddText";
 
 type Props = {
   text: Text;
@@ -20,26 +17,48 @@ type Props = {
 };
 
 export function TextPicker({ text, own, book, now, locked, onChoose, onAdd, onRemove }: Props) {
+  const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
-  const [error, setError] = useState("");
   const all = [...own, ...LIBRARY];
   const groups = [...new Set(all.map((t) => t.group))];
+  const found = search(query, all);
 
-  function add(form: FormData) {
-    const title = String(form.get("title")).trim() || "My stotra";
-    const texts = parseOwn(title, form.get("language") as SourceLanguage, String(form.get("text")), `${Date.now()}`);
-    if (!texts.length) return setError("Paste the words in an Indian script, such as देवनागरी or ಕನ್ನಡ.");
-    setError("");
+  function choose(id: string) {
+    setQuery("");
     setAdding(false);
-    onAdd(texts);
+    onChoose(id);
   }
+
+  const results = (texts: Text[]) => (
+    <ul>
+      {texts.slice(0, 8).map((t) => (
+        <li key={t.id}>
+          <button disabled={locked} onClick={() => choose(t.id)}>
+            {t.title}
+            <small lang={t.language.slice(0, 2)}>{t.lines[0].join(" ")}</small>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <div className="picker">
       <div className="controls">
         <label>
-          Stotra or bhajan{" "}
-          <select value={text.id} disabled={locked} onChange={(e) => onChoose(e.target.value)}>
+          Search{" "}
+          <input
+            name="search"
+            type="search"
+            value={query}
+            disabled={locked}
+            placeholder="Lakshmi, ಲಕ್ಷ್ಮೀ, लक्ष्मी"
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <label>
+          or choose{" "}
+          <select value={text.id} disabled={locked} onChange={(e) => choose(e.target.value)}>
             {groups.map((group) => (
               <optgroup key={group} label={group}>
                 {all
@@ -63,36 +82,37 @@ export function TextPicker({ text, own, book, now, locked, onChoose, onAdd, onRe
           </button>
         )}
       </div>
-      {adding && (
-        <form action={add}>
-          <label>
-            Name
-            <input name="title" maxLength={60} placeholder="Hanuman Chalisa" />
-          </label>
-          <label>
-            Written in
-            <select name="language" defaultValue="sa-IN">
-              {WRITTEN_IN.map((code) => (
-                <option key={code} value={code}>
-                  {code === "sa-IN" ? "Sanskrit" : LANGUAGES[code].name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="wide">
-            Words
-            <textarea name="text" rows={7} maxLength={8000} required />
-          </label>
-          <p className="hint">
-            Leave a blank line between verses. A long text is split into parts. It is saved only in this browser.
-          </p>
-          {error && (
-            <p role="alert" className="error">
-              {error}
-            </p>
+
+      {query.trim() && !adding && (
+        <div className="found" role="region" aria-label="Search results">
+          {found.exact.length > 0 && results(found.exact)}
+          {!found.exact.length && (
+            <>
+              <p>
+                <strong>“{query.trim()}” is not here yet.</strong> If you have it in a book, add it from a photo.
+              </p>
+              <button className="main" disabled={locked} onClick={() => setAdding(true)}>
+                Add it
+              </button>
+              {found.close.length > 0 && (
+                <>
+                  <p className="hint">Similar ones that are here:</p>
+                  {results(found.close)}
+                </>
+              )}
+            </>
           )}
-          <button className="main">Add</button>
-        </form>
+        </div>
+      )}
+      {adding && (
+        <AddText
+          name={query.trim()}
+          onAdd={(texts) => {
+            setAdding(false);
+            setQuery("");
+            onAdd(texts);
+          }}
+        />
       )}
     </div>
   );

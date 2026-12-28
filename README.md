@@ -9,7 +9,9 @@ Built with [Sarvam AI](https://www.sarvam.ai) for the Sarvam Year-End Hackathon,
 ## What is in it
 
 - 28 traditional stotras and bhajans in Sanskrit, Hindi, Marathi and Kannada.
-- **Add your own:** paste any text in an Indian script. It is split into verses and saved in your browser.
+- **Search** by name, deity or words, in English spelling or any Indian script. "Laxmi", "Lakshmi" and "ಲಕ್ಷ್ಮೀ" find the same texts.
+- **Add your own from a photo of a book page,** read by **Sarvam Document AI**, or paste the words. You compare them with your book before learning them. Sanskrit printed in Kannada or another Indian script works too.
+- Texts are never copied from websites or written by a language model, because a wrong word would be learned by heart.
 - A microphone picker with a live test, so you know it hears you before you sing.
 - Vedic mantras such as the Gayatri are left out on purpose. They depend on svara, which this app cannot check.
 
@@ -28,6 +30,7 @@ Built with [Sarvam AI](https://www.sarvam.ai) for the Sarvam Year-End Hackathon,
              /api/listen   the same, if a WebSocket is blocked   Saaras v4
              /api/recite   the whole recording, after Stop       Saaras v4
              /api/say      one word, read slowly                 Bulbul v3
+             /api/photo    the words on a photo of a page        Document AI
              /api/translate  the meaning, in more languages      Sarvam Translate
              /api/speak    the meaning, read aloud               Bulbul v3
 
