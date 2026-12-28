@@ -19,6 +19,7 @@ export async function POST(req: Request) {
   if (!askLimit(visitorOf(req), Date.now()))
     return fail(429, "That is enough questions for now. Come back in an hour.");
 
+  const author = authorOf(title);
   const name = LANGUAGES[language].name;
   const last: Message[] =
     text(before?.question, 400) && text(before?.answer, 2000)
@@ -39,7 +40,9 @@ export async function POST(req: Request) {
           "If the answer is not below, say only what is widely known and agreed. Only if you are not sure, say so and suggest asking a teacher or priest. Never invent a story, an author, a number, a date or a scripture reference.",
           "Do not recite or complete other verses or mantras. Do not promise that chanting cures illness, brings money or guarantees results. If asked about health, money or legal matters, say kindly that the verse is for devotion and that a doctor or another expert should be asked.",
           `Title: ${title}`,
-          `Author by tradition: ${authorOf(title) ?? "not known to this app, so do not name one"}`,
+          author
+            ? `Author by tradition: ${author}`
+            : "Author: this app has no information. If asked, say only that you do not know the author and that a teacher may know. Do not call it anonymous.",
           `Verse:\n${verse}`,
           text(meaning, 1500)
             ? `Meaning:\n${meaning}`
