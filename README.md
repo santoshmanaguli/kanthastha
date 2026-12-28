@@ -7,17 +7,19 @@ Recite a Sanskrit verse from memory and see which words you missed.
 ## How it works
 
 1. The verse is covered. Uncover single words if you need help.
-2. Recite it. A meter shows whether the microphone hears you, and words appear a few seconds after you sing them. **Saaras v4** turns the Sanskrit into text.
+2. Recite it. A meter shows whether the microphone hears you, and each word lights up as **Saaras v4** hears it, in real time. Repeating a line moves the light back.
 3. The app compares that text with the verse and marks each word.
-4. The meaning is shown in Kannada, Marathi, Hindi or English, and **Bulbul v3** reads it aloud.
+4. The meaning is shown in 22 languages. Kannada, Marathi, Hindi and English are fixed text; **Sarvam Translate** covers the rest. **Bulbul v3** reads it aloud in 11 of them. The verse is also written in the script of the chosen language where that script can hold every Sanskrit sound.
 5. Verses with mistakes come back tomorrow. Clean ones come back after a longer gap each time.
 
 ## What talks to what
 
     browser  ->  this app's server  ->  api.sarvam.ai
-             /api/listen   every 5 to 9 seconds while reciting   Saaras v4
+             /api/live     while reciting (WebSocket)            Saaras v4 real-time
+             /api/listen   the same, if a WebSocket is blocked   Saaras v4
              /api/recite   the whole recording, after Stop       Saaras v4
              /api/say      one word, read slowly                 Bulbul v3
+             /api/translate  the meaning, in more languages      Sarvam Translate
              /api/speak    the meaning, read aloud               Bulbul v3
 
 The browser never calls Sarvam itself, because that would expose the API key. The server prints a `[sarvam]` line in the terminal for every call.
@@ -27,7 +29,7 @@ The browser never calls Sarvam itself, because that would expose the API key. Th
 - **The marking uses no language model.** `lib/compare.ts` aligns letters with edit distance, so the same transcript always gets the same marks.
 - **Letters are compared, not words,** because speech-to-text joins and splits Sanskrit words. Spelling variants such as गोविन्दं and गोविंदं count as the same.
 - **Saaras is not told the expected verse.** Its `keyterms` option would push it to hear the right words and hide mistakes.
-- **Translations are fixed text** in `lib/verses.ts`. We tried generating them with Sarvam 105B, but it added lines and dropped words, which is not acceptable for a sacred text.
+- **The four main translations are fixed text** in `lib/verses.ts`. We tried generating them with Sarvam 105B, but it added lines and dropped words, which is not acceptable for a sacred text.
 - **Long recordings are cut at the quietest moment.** A sung verse is often longer than the 30 seconds Saaras accepts in one request.
 
 ## Limits

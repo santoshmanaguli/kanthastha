@@ -3,6 +3,7 @@ export type Comparison = {
   marks: Mark[]; // one per expected word
   extra: boolean; // something was said that is not in the verse
   heardEnough: boolean; // false when the recording is mostly silence or something else
+  at: number; // the verse word reached last, or -1; while singing, this is the current word
 };
 
 // A nasal without a vowel, before a consonant or at the end of a word
@@ -155,10 +156,12 @@ export function compare(lines: string[][], heard: string): Comparison {
   let letters = "";
   let extraRun = 0;
   let longestExtra = 0;
+  let at = -1;
   let cell: Cell | null | undefined = exit(best)?.cell;
   for (; cell?.from; cell = cell.from) {
     const { i, j, step }: Cell = cell;
     if (step === "jump") continue;
+    if (at === -1 && i > 0) at = owner[i - 1];
     if (step === "added") {
       if (atWord(i)) longestExtra = Math.max(longestExtra, ++extraRun);
       else {
@@ -186,5 +189,6 @@ export function compare(lines: string[][], heard: string): Comparison {
     marks: words.map((w, k) => judge(w, sung[k].edits, sung[k].heard)),
     extra: longestExtra >= 3,
     heardEnough: recognised / verse.length >= 0.25,
+    at,
   };
 }

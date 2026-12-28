@@ -16,7 +16,8 @@ export async function POST(req: Request) {
 
   const cached = cache.get(word);
   if (cached) return Response.json({ audio: cached });
-  if (!speakLimit(visitorOf(req), Date.now())) return fail(429, "That is enough listening for now. Come back in an hour.");
+  if (!speakLimit(visitorOf(req), Date.now()))
+    return fail(429, "That is enough listening for now. Come back in an hour.");
   try {
     const audio = await speak(toKannadaScript(word), "kn-IN", { pace: 0.6 });
     cache.set(word, audio);

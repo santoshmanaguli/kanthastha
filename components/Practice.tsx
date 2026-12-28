@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { toParts, toWav } from "@/lib/audio";
 import { compare, type Comparison, type Mark } from "@/lib/compare";
-import { LANGUAGES, type LanguageCode } from "@/lib/languages";
+import { hasVoice, isChecked, LANGUAGES, type LanguageCode } from "@/lib/languages";
 import { levelState, meterPercent, type LevelState } from "@/lib/level";
 import { reading } from "@/lib/reading";
+import { inScript } from "@/lib/script";
 import { dueLabel, next, type Progress } from "@/lib/schedule";
 import { VERSES, wordsOf } from "@/lib/verses";
+import { openLive } from "./live";
 import { useRecorder } from "./useRecorder";
 
 type Result = Comparison & { heard: string; ms: number; parts: number };
@@ -49,7 +51,7 @@ function summary(r: Result, peeked: boolean): string {
 export function Practice() {
   const [verseId, setVerseId] = useState(VERSES[0].id);
   const [shown, setShown] = useState<Set<number>>(new Set()); // words uncovered before reciting
-  const [live, setLive] = useState<Mark[]>([]); // marks so far, while reciting
+  const [live, setLive] = useState<{ marks: Mark[]; at: number; heard: string } | null>(null); // while reciting
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState<"" | "checking" | "speaking">("");
   const [error, setError] = useState("");
@@ -60,6 +62,8 @@ export function Practice() {
   const [now, setNow] = useState(0);
   const attempt = useRef(0); // late live answers from an earlier attempt are ignored
   const pieces = useRef<string[]>([]);
+  const stream = useRef<ReturnType<typeof openLive> | null>(null);
+  const [translated, setTranslated] = useState<Record<string, string>>({}); // by verse and language
 
   useEffect(() => {
     setNow(Date.now());
@@ -73,7 +77,14 @@ export function Practice() {
   const verse = VERSES.find((v) => v.id === verseId)!;
   const total = wordsOf(verse).length;
 
+  function hear(heard: string) {
+    const { marks, at } = compare(verse.lines, heard);
+    setLive({ marks, at, heard });
+  }
+
+  // Only used when the real-time connection is not available.
   async function onPiece(samples: Float32Array<ArrayBuffer>) {
+    if (stream.current?.isReady()) return;
     const mine = attempt.current;
     const at = pieces.current.push("") - 1; // keep the order even if answers arrive out of order
     try {
@@ -82,13 +93,15 @@ export function Practice() {
       const { heard } = await post<{ heard: string }>("/api/listen", form);
       if (mine !== attempt.current) return;
       pieces.current[at] = heard;
-      setLive(compare(verse.lines, pieces.current.join(" ")).marks);
+      hear(pieces.current.join(" "));
     } catch {
       // Live words are a preview. The check after Stop is the one that counts.
     }
   }
 
   async function onDone(samples: Float32Array<ArrayBuffer>) {
+    attempt.current++; // from here on the full check decides, not the live words
+    stream.current?.close();
     if (!samples.length) {
       setError("The microphone gave no sound. Choose another microphone below, or check that it is not muted.");
       return;
@@ -117,12 +130,12 @@ export function Practice() {
     }
   }
 
-  const recorder = useRecorder({ onPiece, onDone });
+  const recorder = useRecorder({ onFrame: (frame) => stream.current?.send(frame), onPiece, onDone });
 
   function reset() {
     attempt.current++;
     pieces.current = [];
-    setLive([]);
+    setLive(null);
     setShown(new Set());
     setResult(null);
     setError("");
@@ -131,14 +144,22 @@ export function Practice() {
   function begin() {
     attempt.current++;
     pieces.current = [];
-    setLive([]);
+    setLive(null);
     setError("");
-    void recorder.start();
+    const mine = attempt.current;
+    stream.current?.close();
+    stream.current = openLive((heard) => {
+      if (mine === attempt.current) hear(heard);
+    });
+    void recorder.start().then((started) => {
+      if (!started) stream.current?.close();
+    });
   }
 
   function choose(id: string) {
     setVerseId(id);
     setAudio("");
+    if (!isChecked(language)) setLanguage("kn-IN"); // translations are fetched one verse at a time
     reset();
   }
 
@@ -153,6 +174,22 @@ export function Practice() {
       setBusy("");
     }
   }
+
+  async function chooseLanguage(code: LanguageCode) {
+    setLanguage(code);
+    setAudio("");
+    setError("");
+    const id = `${verseId}:${code}`;
+    if (isChecked(code) || translated[id]) return;
+    try {
+      const { text } = await post<{ text: string }>("/api/translate", { verseId, language: code });
+      setTranslated((all) => ({ ...all, [id]: text }));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  const meaning = isChecked(language) ? verse.meaning[language] : translated[`${verseId}:${language}`];
 
   const sayWord = (word: number) =>
     play("/api/say", { verseId, word }, (a) => void new Audio(`data:audio/wav;base64,${a}`).play());
@@ -189,9 +226,11 @@ export function Practice() {
                 <p key={l}>
                   {words.map((word) => {
                     const k = index++;
-                    const heardLive = !result && live[k] && live[k] !== "wrong" ? "live" : undefined;
+                    const heardLive =
+                      !result && live && live.marks[k] !== "wrong" ? (live.at === k ? "live now" : "live") : undefined;
                     const mark = result?.heardEnough ? result.marks[k] : heardLive;
                     const open = mark || shown.has(k);
+                    const native = inScript(word, language);
                     return (
                       <button
                         key={k}
@@ -202,8 +241,9 @@ export function Practice() {
                         onClick={() => (open ? sayWord(k) : setShown(new Set(shown).add(k)))}
                       >
                         <span lang="sa">{word}</span>
+                        {native && <small lang={language}>{native}</small>}
                         {letters && <small>{reading(word)}</small>}
-                        {result && mark && mark !== "ok" && mark !== "live" && (
+                        {result && mark && (mark === "unsure" || mark === "wrong") && (
                           <span className="sr"> ({MARK_LABEL[mark]})</span>
                         )}
                       </button>
@@ -278,7 +318,17 @@ export function Practice() {
           )}
 
           <div role="status" className="status">
-            {recorder.recording && <p>Words appear on the slate a few seconds after you sing them.</p>}
+            {recorder.recording && (
+              <p>
+                {live?.heard ? (
+                  <>
+                    Hearing: <span lang="sa">{live.heard}</span>
+                  </>
+                ) : (
+                  "Start singing. Each word lights up as it is heard."
+                )}
+              </p>
+            )}
             {busy === "checking" && <p>Checking the whole recitation.</p>}
             {result && <p className="verdict">{summary(result, shown.size > 0)}</p>}
             {result && (
@@ -320,26 +370,45 @@ export function Practice() {
           <section className="meaning">
             <h2>Meaning</h2>
             <div className="languages" role="group" aria-label="Language of the meaning">
-              {(Object.keys(LANGUAGES) as LanguageCode[]).map((code) => (
+              {(Object.keys(LANGUAGES) as LanguageCode[]).filter(isChecked).map((code) => (
                 <button
                   key={code}
                   aria-pressed={code === language}
                   disabled={locked}
-                  onClick={() => {
-                    setLanguage(code);
-                    setAudio("");
-                  }}
+                  onClick={() => chooseLanguage(code)}
                 >
-                  {LANGUAGES[code]}
+                  {LANGUAGES[code].name}
                 </button>
               ))}
+              <select
+                aria-label="More languages"
+                value={isChecked(language) ? "" : language}
+                disabled={locked}
+                onChange={(e) => e.target.value && chooseLanguage(e.target.value as LanguageCode)}
+              >
+                <option value="">More languages</option>
+                {(Object.keys(LANGUAGES) as LanguageCode[])
+                  .filter((code) => !isChecked(code))
+                  .map((code) => (
+                    <option key={code} value={code}>
+                      {LANGUAGES[code].name}
+                    </option>
+                  ))}
+              </select>
             </div>
-            <p lang={language}>{verse.meaning[language]}</p>
-            {audio ? (
+            <p lang={language} dir="auto">
+              {meaning ?? "Translating."}
+            </p>
+            {meaning && !isChecked(language) && (
+              <p className="hint">
+                Translated by Sarvam Translate. No speaker of {LANGUAGES[language].name} has checked it.
+              </p>
+            )}
+            {!hasVoice(language) ? null : audio ? (
               <audio controls autoPlay src={`data:audio/wav;base64,${audio}`} />
             ) : (
               <button disabled={locked} onClick={() => play("/api/speak", { verseId, language }, setAudio)}>
-                {busy === "speaking" ? "Preparing" : `Listen in ${LANGUAGES[language]}`}
+                {busy === "speaking" ? "Preparing" : `Listen in ${LANGUAGES[language].name}`}
               </button>
             )}
           </section>

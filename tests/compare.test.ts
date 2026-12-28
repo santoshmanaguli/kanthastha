@@ -12,7 +12,10 @@ test("every verse matches itself", () => {
   for (const verse of VERSES) {
     const words = wordsOf(verse);
     const r = compare(verse.lines, words.join(" "));
-    assert.ok(r.marks.every((m) => m === "ok"), verse.id);
+    assert.ok(
+      r.marks.every((m) => m === "ok"),
+      verse.id,
+    );
     assert.equal(r.extra, false);
     assert.equal(r.heardEnough, true);
   }
@@ -53,7 +56,12 @@ test("stopping early marks the rest", () => {
 });
 
 test("a skipped word leaves its neighbours alone", () => {
-  assert.deepEqual(compare(LINES, V1.toSpliced(9, 1).join(" ")).marks.map((m) => m[0]).join(""), "ooooooooowoooo");
+  assert.deepEqual(
+    compare(LINES, V1.toSpliced(9, 1).join(" "))
+      .marks.map((m) => m[0])
+      .join(""),
+    "ooooooooowoooo",
+  );
 });
 
 test("stopping after two lines keeps both lines right", () => {
@@ -75,7 +83,15 @@ test("silence and unrelated speech are not graded", () => {
 });
 
 // Real Saaras transcripts of a person singing the verse, with lines repeated.
-const line = (n: number) => V1.slice(...[[0, 4], [4, 7], [7, 10], [10, 14]][n]);
+const line = (n: number) =>
+  V1.slice(
+    ...[
+      [0, 4],
+      [4, 7],
+      [7, 10],
+      [10, 14],
+    ][n],
+  );
 
 test("sung with repeated lines and a closing refrain, nothing is wrong or extra", () => {
   const heard =

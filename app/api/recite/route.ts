@@ -16,7 +16,8 @@ export async function POST(req: Request) {
   if (!parts.length) return fail(400, "No recording was received. Record it again.");
   if (parts.length > MAX_PARTS || parts.some((p) => p.size > MAX_BYTES)) return fail(413, "The recording is too long.");
 
-  if (!reciteLimit(visitorOf(req), Date.now())) return fail(429, "That is enough recitations for now. Come back in an hour.");
+  if (!reciteLimit(visitorOf(req), Date.now()))
+    return fail(429, "That is enough recitations for now. Come back in an hour.");
 
   try {
     const startedAt = Date.now();

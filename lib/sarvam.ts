@@ -44,6 +44,28 @@ export async function transcribeSanskrit(audio: Blob, filename: string, mode: St
   return transcript ?? "";
 }
 
+/** Sarvam Translate: covers all 22 scheduled languages of India and English. */
+export async function translate(text: string, from: string, to: string) {
+  const res = await call<{ translated_text: string }>("/translate", () =>
+    JSON.stringify({ input: text, source_language_code: from, target_language_code: to, model: "sarvam-translate:v1" }),
+  );
+  if (!res.translated_text) throw new SarvamError(502, "Translation returned no text");
+  return res.translated_text;
+}
+
+/** Saaras in real time: send 16 kHz 16-bit audio, receive words while the person is still singing. */
+export function openRealtime(): WebSocket {
+  const query = new URLSearchParams({
+    model: "saaras:v4",
+    language_code: "sa-IN",
+    stream_type: "fast",
+    sample_rate: "16000",
+  });
+  return new WebSocket(`${BASE.replace(/^http/, "ws")}/speech-to-text-realtime/ws?${query}`, [
+    `api-subscription-key.${process.env.SARVAM_API_KEY}`,
+  ]);
+}
+
 /** Bulbul: text to speech. Returns base64 WAV. It does not support Sanskrit. */
 export async function speak(text: string, languageCode: string, voice: { speaker?: string; pace?: number } = {}) {
   const res = await call<{ audios: string[] }>("/text-to-speech", () =>

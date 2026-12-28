@@ -1,10 +1,10 @@
-import type { LanguageCode } from "./languages";
+import type { CheckedLanguage } from "./languages";
 
 export type Verse = {
   id: string;
   title: string;
   lines: string[][]; // each line split into the words shown and checked
-  meaning: Record<LanguageCode, string>; // fixed text, so a language model cannot change the sense
+  meaning: Record<CheckedLanguage, string>; // fixed text, so a language model cannot change the sense
 };
 
 const line = (text: string) => text.split(" ");
@@ -45,8 +45,7 @@ export const VERSES: Verse[] = [
     meaning: {
       "kn-IN":
         "ಓ ಮೂಢನೇ, ಹಣ ಕೂಡಿಡುವ ದಾಹವನ್ನು ಬಿಡು. ಆಸೆಯಿಲ್ಲದ ಮನಸ್ಸಿನಲ್ಲಿ ಒಳ್ಳೆಯ ವಿಚಾರಗಳನ್ನು ಬೆಳೆಸು. ನಿನ್ನ ಸ್ವಂತ ಕರ್ಮದಿಂದ ದೊರೆತ ಸಂಪತ್ತಿನಿಂದಲೇ ಮನಸ್ಸನ್ನು ಸಂತೋಷಪಡಿಸು.",
-      "mr-IN":
-        "हे मूढा, धन साठवण्याची तहान सोड. मनात तृष्णारहित सद्बुद्धी धर. स्वतःच्या कर्माने जे धन मिळते, त्यातच मनाला आनंदी ठेव.",
+      "mr-IN": "हे मूढा, धन साठवण्याची तहान सोड. मनात तृष्णारहित सद्बुद्धी धर. स्वतःच्या कर्माने जे धन मिळते, त्यातच मनाला आनंदी ठेव.",
       "hi-IN":
         "हे मूढ़, धन जोड़ने की तृष्णा छोड़ो। मन में तृष्णा से रहित सद्बुद्धि रखो। अपने कर्म से जो धन मिलता है, उसी से मन को प्रसन्न रखो।",
       "en-IN":

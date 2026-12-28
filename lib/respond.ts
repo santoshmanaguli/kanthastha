@@ -6,7 +6,8 @@ export const fail = (status: number, error: string) => Response.json({ error }, 
 export function failFrom(e: unknown) {
   console.error(e);
   if (e instanceof SarvamError) {
-    if (e.status === 401 || e.status === 403) return fail(500, "The server's Sarvam API key is missing or not accepted.");
+    if (e.status === 401 || e.status === 403)
+      return fail(500, "The server's Sarvam API key is missing or not accepted.");
     if (e.status === 402) return fail(503, "The Sarvam credits for this app have run out.");
     if (e.status === 429) return fail(503, "Sarvam is busy. Wait a minute and try again.");
     if (e.status === 400) return fail(400, "Sarvam could not read that recording. Record it again.");

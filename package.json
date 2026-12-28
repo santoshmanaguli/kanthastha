@@ -7,7 +7,7 @@
     "node": ">=20.11"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "tsx --env-file=.env scripts/server.ts",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
@@ -21,14 +21,17 @@
   "dependencies": {
     "@fontsource/mukta": "^5.3.1",
     "@fontsource/tiro-devanagari-sanskrit": "^5.3.1",
+    "@vercel/functions": "^4.0.8",
     "next": "^16.5.3",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
     "node-web-audio-api": "^2.3.0",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3"

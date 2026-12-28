@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SAMPLE_RATE } from "@/lib/audio";
 import { loudness, SILENCE } from "@/lib/level";
+import { createFramer } from "@/lib/stream";
 
 const LIMIT_SECONDS = 90; // six parts at most, see lib/audio.ts
 const PIECE_MIN = 5; // seconds before a live piece may be cut at a pause
@@ -20,6 +21,7 @@ const TAP = `registerProcessor("tap", class extends AudioWorkletProcessor {
 
 export type Mic = { id: string; name: string };
 type Handlers = {
+  onFrame: (frame: ArrayBuffer) => void; // 100 ms at a time, for real-time words
   onPiece: (samples: Float32Array<ArrayBuffer>) => void; // a few seconds, while still recording
   onDone: (samples: Float32Array<ArrayBuffer>) => void; // the whole recording; empty if the microphone gave no sound
 };
@@ -62,7 +64,8 @@ export function useRecorder(handlers: Handlers) {
   });
   useEffect(() => () => finish.current(), []);
 
-  async function start() {
+  /** Returns false if the microphone could not be used. */
+  async function start(): Promise<boolean> {
     setError("");
     let stream: MediaStream;
     try {
@@ -83,18 +86,23 @@ export function useRecorder(handlers: Handlers) {
           ? "That microphone was not found. Connect one, then try again."
           : "The microphone is blocked. Allow it for this site in your browser settings, then try again.",
       );
-      return;
+      return false;
     }
 
     const context = new AudioContext();
     const module = URL.createObjectURL(new Blob([TAP], { type: "text/javascript" }));
     await context.audioWorklet.addModule(module);
     URL.revokeObjectURL(module);
-    const tap = new AudioWorkletNode(context, "tap", { numberOfOutputs: 0, channelCount: 1, channelCountMode: "explicit" });
+    const tap = new AudioWorkletNode(context, "tap", {
+      numberOfOutputs: 0,
+      channelCount: 1,
+      channelCountMode: "explicit",
+    });
     context.createMediaStreamSource(stream).connect(tap);
 
     const rate = context.sampleRate;
     const blocks: Float32Array[] = [];
+    const frames = createFramer(rate, (frame) => latest.current.onFrame(frame));
     let total = 0;
     let pieceFrom = 0; // index of the first block in the current live piece
     let pieceLength = 0;
@@ -118,6 +126,7 @@ export function useRecorder(handlers: Handlers) {
       if (done) return;
       const now = loudness(data);
       blocks.push(data);
+      frames(data);
       total += data.length;
       pieceLength += data.length / rate;
       pieceLoudest = Math.max(pieceLoudest, now);
@@ -143,8 +152,11 @@ export function useRecorder(handlers: Handlers) {
     setRecording(true);
     // Microphone names are only available after permission has been given.
     const devices = await navigator.mediaDevices.enumerateDevices();
-    setMics(devices.filter((d) => d.kind === "audioinput" && d.deviceId).map((d) => ({ id: d.deviceId, name: d.label })));
+    setMics(
+      devices.filter((d) => d.kind === "audioinput" && d.deviceId).map((d) => ({ id: d.deviceId, name: d.label })),
+    );
     setMicId(stream.getAudioTracks()[0]?.getSettings().deviceId ?? "");
+    return true;
   }
 
   return {
