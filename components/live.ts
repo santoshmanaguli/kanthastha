@@ -1,8 +1,10 @@
 type Message = { kind: "ready" | "partial" | "final"; text?: string };
 
 /** A real-time connection for one recitation. `onWords` gets everything heard so far. */
-export function openLive(onWords: (heard: string) => void) {
-  const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/live`);
+export function openLive(language: string, onWords: (heard: string) => void) {
+  const socket = new WebSocket(
+    `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/live?language=${language}`,
+  );
   const finals: string[] = [];
   let ready = false;
   socket.binaryType = "arraybuffer";

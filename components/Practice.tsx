@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { toParts, toWav } from "@/lib/audio";
 import { compare, type Comparison, type Mark } from "@/lib/compare";
-import { hasVoice, isChecked, LANGUAGES, type LanguageCode } from "@/lib/languages";
-import { levelState, meterPercent, type LevelState } from "@/lib/level";
+import { hasVoice, LANGUAGES, type LanguageCode } from "@/lib/languages";
+import { LIBRARY, wordsOf, type Text } from "@/lib/library";
 import { reading } from "@/lib/reading";
 import { inScript } from "@/lib/script";
-import { dueLabel, next, type Progress } from "@/lib/schedule";
-import { VERSES, wordsOf } from "@/lib/verses";
+import { next, type Progress } from "@/lib/schedule";
 import { openLive } from "./live";
+import { MicPanel } from "./MicPanel";
+import { TextPicker } from "./TextPicker";
 import { useRecorder } from "./useRecorder";
 
 type Result = Comparison & { heard: string; ms: number; parts: number };
@@ -17,12 +18,8 @@ type Book = Record<string, Progress>;
 
 const STORE = "kanthastha:progress";
 const MARK_LABEL: Record<Mark, string> = { ok: "", unsure: "unclear", wrong: "missed or changed" };
-const LEVEL_LABEL: Record<LevelState, string> = {
-  silent: "No sound. Check the microphone below.",
-  quiet: "Too quiet. Move closer.",
-  good: "Good. The microphone hears you.",
-  loud: "Too loud. Move back a little.",
-};
+const OWN = "kanthastha:own";
+const MAIN: LanguageCode[] = ["kn-IN", "mr-IN", "hi-IN", "en-IN"];
 
 async function post<T>(url: string, body: FormData | object): Promise<T> {
   const init: RequestInit =
@@ -41,15 +38,15 @@ function summary(r: Result, peeked: boolean): string {
   const unsure = r.marks.filter((m) => m === "unsure").length;
   if (!r.heard.trim())
     return "Sound was recorded, but no words were recognised. Sing closer to the microphone, a little slower.";
-  if (!r.heardEnough) return "That did not sound like this verse. Try again.";
-  if (missed) return `${missed} ${missed === 1 ? "word" : "words"} missed or changed. This verse comes back tomorrow.`;
-  if (r.extra) return "Every word is there, but something extra was said. This verse comes back tomorrow.";
-  if (peeked) return "Every word is there, with some help. This verse comes back tomorrow.";
+  if (!r.heardEnough) return "That did not sound like this text. Try again.";
+  if (missed) return `${missed} ${missed === 1 ? "word" : "words"} missed or changed. This one comes back tomorrow.`;
+  if (r.extra) return "Every word is there, but something extra was said. This one comes back tomorrow.";
+  if (peeked) return "Every word is there, with some help. This one comes back tomorrow.";
   return unsure ? "Every word is there. The dotted ones were not heard clearly." : "Every word is there.";
 }
 
 export function Practice() {
-  const [verseId, setVerseId] = useState(VERSES[0].id);
+  const [verseId, setVerseId] = useState(LIBRARY[0].id);
   const [shown, setShown] = useState<Set<number>>(new Set()); // words uncovered before reciting
   const [live, setLive] = useState<{ marks: Mark[]; at: number; heard: string } | null>(null); // while reciting
   const [result, setResult] = useState<Result | null>(null);
@@ -60,6 +57,7 @@ export function Practice() {
   const [audio, setAudio] = useState("");
   const [book, setBook] = useState<Book>({});
   const [now, setNow] = useState(0);
+  const [own, setOwn] = useState<Text[]>([]);
   const attempt = useRef(0); // late live answers from an earlier attempt are ignored
   const pieces = useRef<string[]>([]);
   const stream = useRef<ReturnType<typeof openLive> | null>(null);
@@ -69,12 +67,13 @@ export function Practice() {
     setNow(Date.now());
     try {
       setBook(JSON.parse(localStorage.getItem(STORE) ?? "{}"));
+      setOwn(JSON.parse(localStorage.getItem(OWN) ?? "[]"));
     } catch {
       // Progress is a convenience; practice works without it.
     }
   }, []);
 
-  const verse = VERSES.find((v) => v.id === verseId)!;
+  const verse = [...own, ...LIBRARY].find((v) => v.id === verseId) ?? LIBRARY[0];
   const total = wordsOf(verse).length;
 
   function hear(heard: string) {
@@ -89,6 +88,7 @@ export function Practice() {
     const at = pieces.current.push("") - 1; // keep the order even if answers arrive out of order
     try {
       const form = new FormData();
+      form.append("language", verse.language);
       form.append("audio", toWav(samples), "live.wav");
       const { heard } = await post<{ heard: string }>("/api/listen", form);
       if (mine !== attempt.current) return;
@@ -110,9 +110,10 @@ export function Practice() {
     setBusy("checking");
     try {
       const form = new FormData();
-      form.append("verseId", verseId);
+      form.append("language", verse.language);
       for (const part of toParts(samples)) form.append("audio", part, "part.wav");
-      const r = await post<Result>("/api/recite", form);
+      const answer = await post<{ heard: string; ms: number; parts: number }>("/api/recite", form);
+      const r = { ...answer, ...compare(verse.lines, answer.heard) };
       setResult(r);
       if (!r.heardEnough) return; // a bad recording says nothing about memory
       const clean = !peeked && !r.extra && !r.marks.includes("wrong");
@@ -148,7 +149,7 @@ export function Practice() {
     setError("");
     const mine = attempt.current;
     stream.current?.close();
-    stream.current = openLive((heard) => {
+    stream.current = openLive(verse.language, (heard) => {
       if (mine === attempt.current) hear(heard);
     });
     void recorder.start().then((started) => {
@@ -159,7 +160,6 @@ export function Practice() {
   function choose(id: string) {
     setVerseId(id);
     setAudio("");
-    if (!isChecked(language)) setLanguage("kn-IN"); // translations are fetched one verse at a time
     reset();
   }
 
@@ -175,29 +175,48 @@ export function Practice() {
     }
   }
 
-  async function chooseLanguage(code: LanguageCode) {
-    setLanguage(code);
-    setAudio("");
-    setError("");
-    const id = `${verseId}:${code}`;
-    if (isChecked(code) || translated[id]) return;
+  const fixed = verse.meaning[language];
+  const id = `${verse.id}:${language}`;
+  const meaning = fixed ?? translated[id];
+
+  // Languages without a fixed meaning are translated, from the English if we have it.
+  useEffect(() => {
+    if (meaning !== undefined) return;
+    const english = verse.meaning["en-IN"];
+    const body = {
+      text: english ?? verse.lines.map((l) => l.join(" ")).join("\n"),
+      from: english ? "en-IN" : verse.language,
+      to: language,
+    };
+    if (body.from === body.to) return;
+    let current = true;
+    post<{ text: string }>("/api/translate", body).then(
+      ({ text }) => setTranslated((all) => ({ ...all, [id]: text })),
+      (e: Error) => current && setError(e.message),
+    );
+    return () => {
+      current = false;
+    };
+  }, [id, meaning === undefined]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function saveOwn(texts: Text[]) {
+    setOwn(texts);
     try {
-      const { text } = await post<{ text: string }>("/api/translate", { verseId, language: code });
-      setTranslated((all) => ({ ...all, [id]: text }));
-    } catch (e) {
-      setError((e as Error).message);
+      localStorage.setItem(OWN, JSON.stringify(texts));
+    } catch {
+      setError("This browser could not save your text. It stays until you close the page.");
     }
   }
 
-  const meaning = isChecked(language) ? verse.meaning[language] : translated[`${verseId}:${language}`];
-
   const sayWord = (word: number) =>
-    play("/api/say", { verseId, word }, (a) => void new Audio(`data:audio/wav;base64,${a}`).play());
+    play(
+      "/api/say",
+      { word: wordsOf(verse)[word], language: verse.language },
+      (a) => void new Audio(`data:audio/wav;base64,${a}`).play(),
+    );
 
   const locked = recorder.recording || busy !== "";
   const allShown = shown.size === total;
-  const level = levelState(recorder.recent);
-  const warming = recorder.seconds < 2 && level === "silent";
   let index = 0;
 
   return (
@@ -209,14 +228,23 @@ export function Practice() {
         <p>Recite the verse from memory. The slate shows which words you missed.</p>
       </header>
 
-      <nav aria-label="Verses">
-        {VERSES.map((v) => (
-          <button key={v.id} aria-pressed={v.id === verseId} disabled={locked} onClick={() => choose(v.id)}>
-            {v.title}
-            <small>{now ? dueLabel(book[v.id], now) : "\u00a0"}</small>
-          </button>
-        ))}
-      </nav>
+      <TextPicker
+        text={verse}
+        own={own}
+        book={book}
+        now={now}
+        locked={locked}
+        onChoose={choose}
+        onAdd={(texts) => {
+          reset();
+          saveOwn([...texts, ...own]);
+          choose(texts[0].id);
+        }}
+        onRemove={(gone) => {
+          saveOwn(own.filter((t) => t.id !== gone));
+          choose(LIBRARY[0].id);
+        }}
+      />
 
       <div className="columns">
         <div>
@@ -240,9 +268,9 @@ export function Practice() {
                         title={open ? "Hear this word slowly" : undefined}
                         onClick={() => (open ? sayWord(k) : setShown(new Set(shown).add(k)))}
                       >
-                        <span lang="sa">{word}</span>
+                        <span lang={verse.language.slice(0, 2)}>{word}</span>
                         {native && <small lang={language}>{native}</small>}
-                        {letters && <small>{reading(word)}</small>}
+                        {letters && <small>{reading(word, verse.language)}</small>}
                         {result && mark && (mark === "unsure" || mark === "wrong") && (
                           <span className="sr"> ({MARK_LABEL[mark]})</span>
                         )}
@@ -253,14 +281,7 @@ export function Practice() {
               ))}
             </div>
 
-            {recorder.recording && (
-              <div className={`meter ${level}`}>
-                <div className="bar" aria-hidden="true">
-                  <span style={{ width: `${meterPercent(recorder.level)}%` }} />
-                </div>
-                <p role="status">{warming ? "Listening." : LEVEL_LABEL[level]}</p>
-              </div>
-            )}
+            <MicPanel recorder={recorder} busy={busy !== ""} />
 
             <div className="controls">
               {recorder.recording ? (
@@ -302,27 +323,12 @@ export function Practice() {
             )}
           </section>
 
-          {recorder.mics.length > 1 && (
-            <p className="mic">
-              <label>
-                Microphone{" "}
-                <select value={recorder.micId} disabled={locked} onChange={(e) => recorder.chooseMic(e.target.value)}>
-                  {recorder.mics.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name || "Unnamed microphone"}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </p>
-          )}
-
           <div role="status" className="status">
             {recorder.recording && (
               <p>
                 {live?.heard ? (
                   <>
-                    Hearing: <span lang="sa">{live.heard}</span>
+                    Hearing: <span lang={verse.language.slice(0, 2)}>{live.heard}</span>
                   </>
                 ) : (
                   "Start singing. Each word lights up as it is heard."
@@ -333,7 +339,7 @@ export function Practice() {
             {result && <p className="verdict">{summary(result, shown.size > 0)}</p>}
             {result && (
               <p className="heard">
-                Heard: <span lang="sa">{result.heard || "no words"}</span>
+                Heard: <span lang={verse.language.slice(0, 2)}>{result.heard || "no words"}</span>
               </p>
             )}
           </div>
@@ -370,25 +376,32 @@ export function Practice() {
           <section className="meaning">
             <h2>Meaning</h2>
             <div className="languages" role="group" aria-label="Language of the meaning">
-              {(Object.keys(LANGUAGES) as LanguageCode[]).filter(isChecked).map((code) => (
+              {MAIN.map((code) => (
                 <button
                   key={code}
                   aria-pressed={code === language}
                   disabled={locked}
-                  onClick={() => chooseLanguage(code)}
+                  onClick={() => {
+                    setLanguage(code);
+                    setAudio("");
+                  }}
                 >
                   {LANGUAGES[code].name}
                 </button>
               ))}
               <select
                 aria-label="More languages"
-                value={isChecked(language) ? "" : language}
+                value={MAIN.includes(language) ? "" : language}
                 disabled={locked}
-                onChange={(e) => e.target.value && chooseLanguage(e.target.value as LanguageCode)}
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  setLanguage(e.target.value as LanguageCode);
+                  setAudio("");
+                }}
               >
                 <option value="">More languages</option>
                 {(Object.keys(LANGUAGES) as LanguageCode[])
-                  .filter((code) => !isChecked(code))
+                  .filter((code) => !MAIN.includes(code))
                   .map((code) => (
                     <option key={code} value={code}>
                       {LANGUAGES[code].name}
@@ -397,17 +410,14 @@ export function Practice() {
               </select>
             </div>
             <p lang={language} dir="auto">
-              {meaning ?? "Translating."}
+              {meaning ??
+                (verse.language === language ? "This is already in " + LANGUAGES[language].name + "." : "Translating.")}
             </p>
-            {meaning && !isChecked(language) && (
-              <p className="hint">
-                Translated by Sarvam Translate. No speaker of {LANGUAGES[language].name} has checked it.
-              </p>
-            )}
-            {!hasVoice(language) ? null : audio ? (
+            {meaning && !fixed && <p className="hint">Translated by Sarvam Translate. Nobody has checked it yet.</p>}
+            {!hasVoice(language) || !meaning ? null : audio ? (
               <audio controls autoPlay src={`data:audio/wav;base64,${audio}`} />
             ) : (
-              <button disabled={locked} onClick={() => play("/api/speak", { verseId, language }, setAudio)}>
+              <button disabled={locked} onClick={() => play("/api/speak", { text: meaning, language }, setAudio)}>
                 {busy === "speaking" ? "Preparing" : `Listen in ${LANGUAGES[language].name}`}
               </button>
             )}

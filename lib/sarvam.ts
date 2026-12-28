@@ -38,13 +38,13 @@ async function call<T>(path: string, makeBody: () => FormData | string): Promise
 export type SttMode = "verbatim" | "transcribe";
 
 /** Saaras: speech to text. At most 30 seconds of audio per request. */
-export async function transcribeSanskrit(audio: Blob, filename: string, mode: SttMode = "verbatim") {
+export async function transcribe(audio: Blob, filename: string, language = "sa-IN", mode: SttMode = "verbatim") {
   const { transcript } = await call<{ transcript: string }>("/speech-to-text", () => {
     const form = new FormData();
     form.append("file", audio, filename);
     form.append("model", "saaras:v4");
     form.append("mode", mode);
-    form.append("language_code", "sa-IN");
+    form.append("language_code", language);
     // `keyterms` is left out on purpose: giving Saaras the verse would push it
     // to "hear" the right words, which hides the mistakes we are looking for.
     return form;
@@ -62,10 +62,10 @@ export async function translate(text: string, from: string, to: string) {
 }
 
 /** Saaras in real time: send 16 kHz 16-bit audio, receive words while the person is still singing. */
-export function openRealtime(): WebSocket {
+export function openRealtime(language: string): WebSocket {
   const query = new URLSearchParams({
     model: "saaras:v4",
-    language_code: "sa-IN",
+    language_code: language,
     stream_type: "fast",
     sample_rate: "16000",
   });

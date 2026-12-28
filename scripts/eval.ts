@@ -5,7 +5,7 @@
 import { readdirSync, writeFileSync } from "node:fs";
 import { compare, type Mark } from "../lib/compare";
 import type { SttMode } from "../lib/sarvam";
-import { VERSES } from "../lib/verses";
+import { LIBRARY } from "../lib/library";
 import { transcribeFile } from "./audio-file";
 import { TAKES, WORDS } from "./takes";
 
@@ -15,7 +15,11 @@ const show = (word: string, mark: Mark) => (mark === "ok" ? word : mark === "uns
 
 async function run(mode: SttMode, files: string[], log: object[]) {
   console.log(`\n=== ${demo ? "demo" : mode} ===   [word] = mistake, word? = unclear`);
-  let caught = 0, mistakes = 0, falseAlarms = 0, correctWords = 0, recorded = 0;
+  let caught = 0,
+    mistakes = 0,
+    falseAlarms = 0,
+    correctWords = 0,
+    recorded = 0;
   for (const take of TAKES) {
     const file = files.find((f) => f.startsWith(take.id));
     if (!demo && !file) {
@@ -24,7 +28,7 @@ async function run(mode: SttMode, files: string[], log: object[]) {
     }
     recorded++;
     const heard = demo ? take.said.join(" ") : await transcribeFile(`${dir}/${file}`, mode);
-    const { marks } = compare(VERSES[0].lines, heard);
+    const { marks } = compare(LIBRARY[0].lines, heard);
     const flagged = marks.flatMap((m, k) => (m === "wrong" ? [k] : []));
     const hit = flagged.some((k) => take.wrong.includes(k));
     if (take.wrong.length) mistakes++;
@@ -32,7 +36,9 @@ async function run(mode: SttMode, files: string[], log: object[]) {
     falseAlarms += flagged.filter((k) => !take.wrong.includes(k)).length;
     correctWords += WORDS.length - take.wrong.length;
     const result = take.wrong.length ? (hit ? "CAUGHT" : "MISSED") : flagged.length ? "FALSE ALARM" : "CLEAN";
-    console.log(`\n${take.id}  ${take.what}: ${result}\n    heard:  ${heard}\n    marked: ${WORDS.map((w, k) => show(w, marks[k])).join(" ")}`);
+    console.log(
+      `\n${take.id}  ${take.what}: ${result}\n    heard:  ${heard}\n    marked: ${WORDS.map((w, k) => show(w, marks[k])).join(" ")}`,
+    );
     log.push({ mode, id: take.id, what: take.what, heard, marks, result });
   }
   if (!recorded) return console.log("\nNo recordings found in ./" + dir);

@@ -1,7 +1,7 @@
 // The ten test clips of verse 1. Six contain a planned mistake.
-import { VERSES, wordsOf } from "../lib/verses";
+import { LIBRARY, wordsOf } from "../lib/library";
 
-export const WORDS = wordsOf(VERSES[0]);
+export const WORDS = wordsOf(LIBRARY[0]);
 export type Take = {
   id: string;
   what: string;

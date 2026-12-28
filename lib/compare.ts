@@ -1,3 +1,5 @@
+import { toDevanagari } from "./script";
+
 export type Mark = "ok" | "unsure" | "wrong";
 export type Comparison = {
   marks: Mark[]; // one per expected word
@@ -11,8 +13,9 @@ const NASAL = /[ङञणनम]\u094D(?=[क-नप-म]|$)/g;
 
 /** Remove spelling differences that are not memory mistakes. */
 export function normalise(text: string): string {
-  return text
+  return toDevanagari(text)
     .normalize("NFC")
+    .replace(/ॐ/g, "ओम्")
     .replace(/[^\u0900-\u0963\u0971-\u097F]/g, "") // keep Devanagari letters and signs only
     .replace(/[\u093C\u093D]/g, "") // nukta, avagraha
     .replace(/\u0901/g, "\u0902") // chandrabindu -> anusvara

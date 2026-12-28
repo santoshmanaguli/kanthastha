@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { compare } from "../lib/compare";
 import { inScript } from "../lib/script";
 import { createFramer } from "../lib/stream";
-import { VERSES } from "../lib/verses";
+import { LIBRARY } from "../lib/library";
 
 test("one second of microphone audio becomes ten 100 ms frames", () => {
   for (const rate of [16_000, 44_100, 48_000]) {
@@ -17,7 +17,7 @@ test("one second of microphone audio becomes ten 100 ms frames", () => {
 });
 
 test("the current word moves forward, and back when a line is repeated", () => {
-  const at = (heard: string) => compare(VERSES[0].lines, heard).at;
+  const at = (heard: string) => compare(LIBRARY[0].lines, heard).at;
   assert.equal(at(""), -1);
   assert.equal(at("भज गोविन्दं"), 1);
   assert.equal(at("भज गोविन्दं भज गोविन्दं गोविन्दं भज मूढमते सम्प्राप्ते"), 7);

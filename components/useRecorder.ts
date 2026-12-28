@@ -6,6 +6,8 @@ import { createFramer } from "@/lib/stream";
 const LIMIT_SECONDS = 90; // six parts at most, see lib/audio.ts
 const PIECE_MIN = 5; // seconds before a live piece may be cut at a pause
 const PIECE_MAX = 9;
+const TEST_SECONDS = 15;
+const CHOSEN = "kanthastha:mic";
 
 // Runs on the audio thread and hands over the microphone samples in small blocks.
 const TAP = `registerProcessor("tap", class extends AudioWorkletProcessor {
@@ -51,6 +53,7 @@ async function resample(samples: Float32Array<ArrayBuffer>, rate: number): Promi
 
 export function useRecorder(handlers: Handlers) {
   const [recording, setRecording] = useState(false);
+  const [testing, setTesting] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [level, setLevel] = useState(0); // now
   const [recent, setRecent] = useState(0); // loudest in the last second or so, steadier than `level`
@@ -64,23 +67,49 @@ export function useRecorder(handlers: Handlers) {
   });
   useEffect(() => () => finish.current(), []);
 
-  /** Returns false if the microphone could not be used. */
-  async function start(): Promise<boolean> {
+  /** Browsers hide microphone names until permission has been given once. */
+  async function listMics() {
+    const devices = (await navigator.mediaDevices?.enumerateDevices().catch(() => [])) ?? [];
+    setMics(
+      devices
+        .filter((d) => d.kind === "audioinput" && d.deviceId && d.label)
+        .map((d) => ({ id: d.deviceId, name: d.label })),
+    );
+  }
+  useEffect(() => {
+    try {
+      setMicId(localStorage.getItem(CHOSEN) ?? "");
+    } catch {}
+    void listMics();
+    const changed = () => void listMics(); // earbuds connected or taken off
+    navigator.mediaDevices?.addEventListener("devicechange", changed);
+    return () => navigator.mediaDevices?.removeEventListener("devicechange", changed);
+  }, []);
+
+  const open = (id: string) =>
+    navigator.mediaDevices.getUserMedia({
+      // Noise suppression is made for speech and can remove long sung notes.
+      audio: {
+        deviceId: id ? { exact: id } : undefined,
+        noiseSuppression: false,
+        echoCancellation: false,
+        autoGainControl: true,
+      },
+    });
+
+  /** Returns false if the microphone could not be used. A test only moves the meter; nothing is kept or sent. */
+  async function start(id: string, test: boolean): Promise<boolean> {
+    finish.current();
     setError("");
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        // Noise suppression is made for speech and can remove long sung notes.
-        audio: {
-          deviceId: micId ? { exact: micId } : undefined,
-          noiseSuppression: false,
-          echoCancellation: false,
-          autoGainControl: true,
-        },
+      stream = await open(id).catch((e) => {
+        // The chosen microphone may have been unplugged since the last visit.
+        if (id && e instanceof DOMException && e.name === "OverconstrainedError") return open("");
+        throw e;
       });
     } catch (e) {
-      const missing = e instanceof DOMException && (e.name === "NotFoundError" || e.name === "OverconstrainedError");
-      setMicId("");
+      const missing = e instanceof DOMException && e.name === "NotFoundError";
       setError(
         missing
           ? "That microphone was not found. Connect one, then try again."
@@ -117,7 +146,9 @@ export function useRecorder(handlers: Handlers) {
       stream.getTracks().forEach((t) => t.stop());
       void context.close();
       setRecording(false);
+      setTesting(false);
       setLevel(0);
+      if (test) return;
       const all = loudest < SILENCE ? new Float32Array(0) : join(blocks);
       void resample(all, rate).then((s) => latest.current.onDone(s));
     };
@@ -125,8 +156,10 @@ export function useRecorder(handlers: Handlers) {
     tap.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
       if (done) return;
       const now = loudness(data);
-      blocks.push(data);
-      frames(data);
+      if (!test) {
+        blocks.push(data);
+        frames(data);
+      }
       total += data.length;
       pieceLength += data.length / rate;
       pieceLoudest = Math.max(pieceLoudest, now);
@@ -136,6 +169,10 @@ export function useRecorder(handlers: Handlers) {
       setRecent(held);
       setSeconds(Math.floor(total / rate));
 
+      if (test) {
+        if (total / rate >= TEST_SECONDS) finish.current();
+        return;
+      }
       const pause = now < pieceLoudest * 0.15;
       if (pieceLength >= PIECE_MAX || (pieceLength >= PIECE_MIN && pause)) {
         const piece = join(blocks.slice(pieceFrom));
@@ -149,18 +186,20 @@ export function useRecorder(handlers: Handlers) {
 
     setSeconds(0);
     setRecent(0);
-    setRecording(true);
-    // Microphone names are only available after permission has been given.
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    setMics(
-      devices.filter((d) => d.kind === "audioinput" && d.deviceId).map((d) => ({ id: d.deviceId, name: d.label })),
-    );
-    setMicId(stream.getAudioTracks()[0]?.getSettings().deviceId ?? "");
+    if (test) setTesting(true);
+    else setRecording(true);
+    const used = stream.getAudioTracks()[0]?.getSettings().deviceId ?? "";
+    setMicId(used);
+    try {
+      localStorage.setItem(CHOSEN, used);
+    } catch {}
+    void listMics();
     return true;
   }
 
   return {
     recording,
+    testing,
     seconds,
     limit: LIMIT_SECONDS,
     level,
@@ -168,8 +207,8 @@ export function useRecorder(handlers: Handlers) {
     error,
     mics,
     micId,
-    chooseMic: setMicId,
-    start,
+    start: () => start(micId, false),
+    test: (id: string) => start(id, true),
     stop: () => finish.current(),
   };
 }

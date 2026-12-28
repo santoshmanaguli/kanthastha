@@ -1,26 +1,31 @@
+import { hasVoice, isSource } from "@/lib/languages";
 import { speakLimit, visitorOf } from "@/lib/limit";
 import { toKannadaScript } from "@/lib/reading";
 import { fail, failFrom } from "@/lib/respond";
 import { speak } from "@/lib/sarvam";
-import { findVerse, wordsOf } from "@/lib/verses";
 
 export const maxDuration = 30;
+const LONGEST = 80; // letters; long Sanskrit compounds fit
 const cache = new Map<string, string>();
 
-/** Speaks one Sanskrit word slowly, as a reading aid. */
+/** Speaks one word slowly, as a reading aid. */
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => null);
-  const verse = findVerse(body?.verseId);
-  const word = verse && wordsOf(verse)[body?.word];
-  if (!word) return fail(400, "Unknown word.");
+  const { word, language } = (await req.json().catch(() => null)) ?? {};
+  if (typeof word !== "string" || !word || word.length > LONGEST || /\s/.test(word)) return fail(400, "Unknown word.");
+  if (!isSource(language)) return fail(400, "Unknown language.");
+  if (language !== "sa-IN" && !hasVoice(language)) return fail(400, "There is no voice for this language.");
 
-  const cached = cache.get(word);
+  const id = `${language}:${word}`;
+  const cached = cache.get(id);
   if (cached) return Response.json({ audio: cached });
   if (!speakLimit(visitorOf(req), Date.now()))
     return fail(429, "That is enough listening for now. Come back in an hour.");
   try {
-    const audio = await speak(toKannadaScript(word), "kn-IN", { pace: 0.6 });
-    cache.set(word, audio);
+    const audio =
+      language === "sa-IN"
+        ? await speak(toKannadaScript(word), "kn-IN", { pace: 0.6 })
+        : await speak(word, language, { pace: 0.6 });
+    cache.set(id, audio);
     return Response.json({ audio });
   } catch (e) {
     return failFrom(e);

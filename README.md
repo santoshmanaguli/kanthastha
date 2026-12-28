@@ -2,14 +2,23 @@
 
 Recite a Sanskrit verse from memory and see which words you missed.
 
-*Kaṇṭhastha* means "held in the throat": learned by heart. Built with [Sarvam AI](https://www.sarvam.ai) for the Sarvam Year-End Hackathon, December 2026.
+*Kaṇṭhastha* means "held in the throat": learned by heart. Try it: **https://kanthastha.vercel.app**
+
+Built with [Sarvam AI](https://www.sarvam.ai) for the Sarvam Year-End Hackathon, December 2026.
+
+## What is in it
+
+- 28 traditional stotras and bhajans in Sanskrit, Hindi, Marathi and Kannada.
+- **Add your own:** paste any text in an Indian script. It is split into verses and saved in your browser.
+- A microphone picker with a live test, so you know it hears you before you sing.
+- Vedic mantras such as the Gayatri are left out on purpose. They depend on svara, which this app cannot check.
 
 ## How it works
 
 1. The verse is covered. Uncover single words if you need help.
 2. Recite it. A meter shows whether the microphone hears you, and each word lights up as **Saaras v4** hears it, in real time. Repeating a line moves the light back.
 3. The app compares that text with the verse and marks each word.
-4. The meaning is shown in 22 languages. Kannada, Marathi, Hindi and English are fixed text; **Sarvam Translate** covers the rest. **Bulbul v3** reads it aloud in 11 of them. The verse is also written in the script of the chosen language where that script can hold every Sanskrit sound.
+4. The meaning is shown in 22 languages. English is fixed text for every built-in stotra, and **Sarvam Translate** covers the rest, labelled as unchecked. **Bulbul v3** reads it aloud in 11 of them. The verse is also written in the script of the chosen language where that script can hold every Sanskrit sound.
 5. Verses with mistakes come back tomorrow. Clean ones come back after a longer gap each time.
 
 ## What talks to what
@@ -29,7 +38,7 @@ The browser never calls Sarvam itself, because that would expose the API key. Th
 - **The marking uses no language model.** `lib/compare.ts` aligns letters with edit distance, so the same transcript always gets the same marks.
 - **Letters are compared, not words,** because speech-to-text joins and splits Sanskrit words. Spelling variants such as गोविन्दं and गोविंदं count as the same.
 - **Saaras is not told the expected verse.** Its `keyterms` option would push it to hear the right words and hide mistakes.
-- **The four main translations are fixed text** in `lib/verses.ts`. We tried generating them with Sarvam 105B, but it added lines and dropped words, which is not acceptable for a sacred text.
+- **Fixed meanings come first,** in `lib/library.ts`. We tried generating them with Sarvam 105B, but it added lines and dropped words, which is not acceptable for a sacred text.
 - **Long recordings are cut at the quietest moment.** A sung verse is often longer than the 30 seconds Saaras accepts in one request.
 
 ## Limits

@@ -1,19 +1,25 @@
-import { isLanguage } from "@/lib/languages";
-import { speakLimit, visitorOf } from "@/lib/limit";
-import { meaningOf } from "@/lib/meaning";
+import { isLanguage, isSource } from "@/lib/languages";
+import { translateLimit, visitorOf } from "@/lib/limit";
 import { fail, failFrom } from "@/lib/respond";
-import { findVerse } from "@/lib/verses";
+import { translate } from "@/lib/sarvam";
 
 export const maxDuration = 30;
+const LONGEST = 1200;
+const cache = new Map<string, string>();
 
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => null);
-  const verse = findVerse(body?.verseId);
-  if (!verse) return fail(400, "Unknown verse.");
-  if (!isLanguage(body.language)) return fail(400, "Unknown language.");
-  if (!speakLimit(visitorOf(req), Date.now())) return fail(429, "That is enough for now. Come back in an hour.");
+  const { text, from, to } = (await req.json().catch(() => null)) ?? {};
+  if (typeof text !== "string" || !text.trim() || text.length > LONGEST) return fail(400, "That text is too long.");
+  if (!isSource(from) || !isLanguage(to)) return fail(400, "Unknown language.");
+
+  const id = `${from}:${to}:${text}`;
+  const cached = cache.get(id);
+  if (cached) return Response.json({ text: cached });
+  if (!translateLimit(visitorOf(req), Date.now())) return fail(429, "That is enough for now. Come back in an hour.");
   try {
-    return Response.json({ text: await meaningOf(verse, body.language) });
+    const translated = await translate(text, from, to);
+    cache.set(id, translated);
+    return Response.json({ text: translated });
   } catch (e) {
     return failFrom(e);
   }

@@ -8,8 +8,8 @@ const MAX_FRAME = 8_000; // bytes; a 100 ms frame is 3,200
  * Passes microphone audio from one browser to Sarvam, and the words back while the
  * person is still singing. The API key never leaves the server.
  */
-export function relay(browser: WebSocket) {
-  const sarvam = openRealtime();
+export function relay(browser: WebSocket, language: string) {
+  const sarvam = openRealtime(language);
   const waiting: Buffer[] = [];
   const startedAt = Date.now();
   const timer = setTimeout(() => browser.close(), LONGEST_MS);

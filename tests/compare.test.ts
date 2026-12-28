@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { compare } from "../lib/compare";
-import { VERSES, wordsOf } from "../lib/verses";
+import { LIBRARY, wordsOf } from "../lib/library";
 
-const LINES = VERSES[0].lines;
-const V1 = wordsOf(VERSES[0]);
+const LINES = LIBRARY[0].lines;
+const V1 = wordsOf(LIBRARY[0]);
 const wrongIn = (heard: string, words = V1) =>
   compare(LINES, heard).marks.flatMap((m, i) => (m === "wrong" ? [words[i]] : []));
 
 test("every verse matches itself", () => {
-  for (const verse of VERSES) {
+  for (const verse of LIBRARY) {
     const words = wordsOf(verse);
     const r = compare(verse.lines, words.join(" "));
     assert.ok(

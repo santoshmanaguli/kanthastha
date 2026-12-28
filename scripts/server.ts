@@ -3,6 +3,7 @@
 import { createServer } from "node:http";
 import next from "next";
 import { WebSocketServer } from "ws";
+import { isSource } from "../lib/languages";
 import { relay, sameOrigin } from "../lib/relay";
 
 const port = Number(process.env.PORT ?? 3000);
@@ -17,9 +18,11 @@ async function main() {
   const sockets = new WebSocketServer({ noServer: true });
   createServer((req, res) => void handle(req, res))
     .on("upgrade", (req, socket, head) => {
-      if (req.url !== "/api/live") return void upgradeNext(req, socket, head);
-      if (!sameOrigin(req.headers.origin, req.headers.host)) return socket.destroy();
-      sockets.handleUpgrade(req, socket, head, relay);
+      const url = new URL(req.url ?? "/", "http://localhost");
+      if (url.pathname !== "/api/live") return void upgradeNext(req, socket, head);
+      const language = url.searchParams.get("language");
+      if (!isSource(language) || !sameOrigin(req.headers.origin, req.headers.host)) return socket.destroy();
+      sockets.handleUpgrade(req, socket, head, (browser) => relay(browser, language));
     })
     .listen(port, () => console.log(`Open http://localhost:${port}`));
 }

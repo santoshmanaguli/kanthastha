@@ -77,24 +77,35 @@ button:disabled {
   outline-offset: 2px;
 }
 
-nav {
-  display: flex;
-  gap: 0.5rem;
-  overflow-x: auto;
-  padding: 0.25rem;
-  margin: 1rem -0.25rem;
+.picker {
+  margin: 1.25rem 0;
 }
-nav button {
-  flex: 0 0 auto;
-  text-align: left;
-  line-height: 1.35;
+.picker form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  max-width: 46rem;
 }
-nav button[aria-pressed="true"] {
-  border-color: var(--turmeric);
+.picker form label {
+  display: grid;
+  gap: 0.25rem;
 }
-nav small {
-  display: block;
-  font-size: 0.875rem;
+.picker form > .wide,
+.picker form > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.picker form .main {
+  justify-self: start;
+  margin: 0;
+}
+textarea {
+  resize: vertical;
+  line-height: 1.6;
 }
 
 .slate {
@@ -125,7 +136,7 @@ nav small {
   text-align: left;
   opacity: 1;
 }
-.word > [lang="sa"] {
+.word > span[lang] {
   border-bottom: 3px solid transparent;
 }
 .word small {
@@ -133,30 +144,30 @@ nav small {
   line-height: 1.3;
   color: var(--dust);
 }
-.word.peeked > [lang="sa"] {
+.word.peeked > span[lang] {
   color: var(--dust);
 }
-.word.live > [lang="sa"] {
+.word.live > span[lang] {
   color: var(--turmeric);
 }
-.word.now > [lang="sa"] {
+.word.now > span[lang] {
   color: var(--slate);
   background: var(--turmeric);
   border-radius: 4px;
   box-shadow: 0 0 0 4px var(--turmeric);
 }
-.word.unsure > [lang="sa"],
+.word.unsure > span[lang],
 .legend .unsure {
   border-bottom: 3px dotted var(--turmeric);
 }
-.word.wrong > [lang="sa"],
+.word.wrong > span[lang],
 .legend .wrong {
   color: var(--kumkum);
   text-decoration: line-through;
   text-decoration-thickness: 2px;
 }
 /* A covered word keeps its width, so the shape of the line is the only hint. */
-.word.covered > [lang="sa"] {
+.word.covered > span[lang] {
   color: transparent;
   border-bottom: 2px solid var(--edge);
   user-select: none;
@@ -164,14 +175,19 @@ nav small {
 .word.covered small {
   visibility: hidden;
 }
-.verse .word:hover:not(:disabled) > [lang="sa"] {
+.verse .word:hover:not(:disabled) > span[lang] {
   border-bottom-color: var(--chalk);
 }
 
-.meter {
-  margin-top: 1rem;
+.mic {
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--edge);
+  padding-top: 1rem;
 }
-.meter p {
+.mic .controls {
+  margin: 0 0 0.75rem;
+}
+.mic p {
   margin: 0.35rem 0 0;
 }
 .bar {
@@ -185,15 +201,15 @@ nav small {
   height: 100%;
   background: var(--turmeric);
 }
-.meter.good .bar span {
+.mic.good .bar span {
   background: #8fd19e;
 }
-.meter.loud .bar span,
-.meter.silent .bar span {
+.mic.loud .bar span,
+.mic.silent .bar span {
   background: var(--kumkum);
 }
-.meter.silent p,
-.meter.loud p {
+.mic.silent p,
+.mic.loud p {
   color: var(--kumkum);
 }
 .hint {
@@ -204,8 +220,9 @@ nav small {
 .mic {
   margin: 1rem 0 0;
 }
-.mic select,
-.languages select {
+select,
+input[name],
+textarea {
   font: inherit;
   color: var(--chalk);
   background: var(--stone);
