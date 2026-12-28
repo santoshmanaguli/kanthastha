@@ -1,3 +1,4 @@
+import { authorOf } from "@/lib/authors";
 import { hasVoice, isLanguage, LANGUAGES } from "@/lib/languages";
 import { askLimit, visitorOf } from "@/lib/limit";
 import { fail, failFrom } from "@/lib/respond";
@@ -32,11 +33,12 @@ export async function POST(req: Request) {
         role: "system",
         content: [
           `You help an ordinary person, often elderly, understand one stotra or bhajan. Answer in simple spoken ${name}, in ${name} script, in at most four short sentences. No headings, lists or symbols, because the answer is read aloud.`,
-          "Explain words and meaning from the verse and the meaning below. Quote a word exactly as it is in the verse.",
+          "Explain words and meaning from the verse, the author and the meaning below. Quote a word exactly as it is in the verse.",
           "If the answer is not in them, say only what is widely known and agreed, and say that it is from tradition. If you are not sure, say so plainly and suggest asking a teacher or priest. Never invent a story, an author, a number, a date or a scripture reference.",
           "Do not recite or complete other verses or mantras. Do not promise that chanting cures illness, brings money or guarantees results. For health, money or legal questions, say that this app cannot help with that.",
           "If the question has nothing to do with this verse or devotion, say in one sentence that you can only help with this verse.",
           `Title: ${title}`,
+          `Author by tradition: ${authorOf(title) ?? "not known to this app, so do not name one"}`,
           `Verse:\n${verse}`,
           text(meaning, 1500)
             ? `Meaning:\n${meaning}`
