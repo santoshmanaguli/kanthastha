@@ -44,6 +44,18 @@ function near(a: string, b: string): boolean {
   return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1);
 }
 
+const bones = (word: string) => word.replace(/[aeiou]/g, "");
+
+/** Which wanted words are found. Speech to text may split one name in two ("सुख करता" for "सुखकर्ता"). */
+function found(wanted: string[], words: string[]): number {
+  const hit = wanted.map((w) => words.some((t) => near(w, t)));
+  for (let i = 0; i + 1 < wanted.length; i++) {
+    const joined = bones(wanted[i] + wanted[i + 1]);
+    if (joined.length >= 4 && words.some((t) => bones(t) === joined)) hit[i] = hit[i + 1] = true;
+  }
+  return hit.filter(Boolean).length;
+}
+
 export type Found = { exact: Text[]; close: Text[] };
 
 /** `exact` matches everything that was typed; `close` matches only a part of it. */
@@ -55,8 +67,8 @@ export function search(query: string, texts: Text[]): Found {
   const scored = texts.map((text) => {
     const title = tokens(text.title);
     const words = tokens(text.lines.flat().join(" "));
-    const inTitle = wanted.filter((w) => title.some((t) => near(w, t))).length;
-    const anywhere = wanted.filter((w) => [...title, ...words].some((t) => near(w, t))).length;
+    const inTitle = found(wanted, title);
+    const anywhere = found(wanted, [...title, ...words]);
     return { text, inTitle, anywhere };
   });
   const order = (a: (typeof scored)[0], b: (typeof scored)[0]) => b.anywhere - a.anywhere || b.inTitle - a.inTitle;
