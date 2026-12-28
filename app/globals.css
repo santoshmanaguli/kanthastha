@@ -386,3 +386,35 @@ select {
   max-width: 100%;
   box-sizing: border-box;
 }
+
+.ask {
+  border-top: 1px solid var(--edge);
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+}
+.ask input {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+.ask .controls {
+  margin: 0.75rem 0;
+}
+.exchange {
+  margin-bottom: 1.25rem;
+}
+.exchange .question {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+.voice {
+  position: relative;
+  overflow: hidden;
+  min-width: 8rem;
+}
+.pulse {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 5px;
+  background: var(--slate);
+}

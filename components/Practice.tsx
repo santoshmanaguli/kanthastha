@@ -10,6 +10,7 @@ import { inScript, toDevanagari } from "@/lib/script";
 import { next, type Progress } from "@/lib/schedule";
 import { openLive } from "./live";
 import { post } from "./post";
+import { AskVerse } from "./AskVerse";
 import { MicPanel } from "./MicPanel";
 import { TextPicker } from "./TextPicker";
 import { useRecorder } from "./useRecorder";
@@ -412,6 +413,14 @@ export function Practice() {
               </button>
             )}
           </section>
+
+          {hasVoice(language) ? (
+            <AskVerse key={id} verse={verse} meaning={meaning} language={language} locked={locked} />
+          ) : (
+            <p className="hint">
+              Questions about the verse work in Kannada, Hindi, English and the other spoken languages.
+            </p>
+          )}
 
           <footer>
             Checks which words you remembered. It does not judge pronunciation or svara, and the slow voice is a

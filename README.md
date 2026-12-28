@@ -9,7 +9,7 @@ Built with [Sarvam AI](https://www.sarvam.ai) for the Sarvam Year-End Hackathon,
 ## What is in it
 
 - 28 traditional stotras and bhajans in Sanskrit, Hindi, Marathi and Kannada.
-- **Search** by name, deity or words, in English spelling or any Indian script. "Laxmi", "Lakshmi" and "ಲಕ್ಷ್ಮೀ" find the same texts.
+- **Search** by typing or speaking a name, deity or words, in English spelling or any Indian script. "Laxmi", "Lakshmi" and "ಲಕ್ಷ್ಮೀ" find the same texts.
 - **Add your own from a photo of a book page,** read by **Sarvam Document AI**, or paste the words. You compare them with your book before learning them. Sanskrit printed in Kannada or another Indian script works too.
 - Texts are never copied from websites or written by a language model, because a wrong word would be learned by heart.
 - A microphone picker with a live test, so you know it hears you before you sing.
@@ -20,8 +20,9 @@ Built with [Sarvam AI](https://www.sarvam.ai) for the Sarvam Year-End Hackathon,
 1. The verse is covered. Uncover single words if you need help.
 2. Recite it. A meter shows whether the microphone hears you, and each word lights up as **Saaras v4** hears it, in real time. Repeating a line moves the light back.
 3. The app compares that text with the verse and marks each word.
-4. The meaning is shown in 22 languages. English is fixed text for every built-in stotra, and **Sarvam Translate** covers the rest, labelled as unchecked. **Bulbul v3** reads it aloud in 11 of them. The verse is also written in the script of the chosen language where that script can hold every Sanskrit sound.
-5. Verses with mistakes come back tomorrow. Clean ones come back after a longer gap each time.
+4. **Ask about this verse** by typing or speaking. **Sarvam 105B** answers in your language and Bulbul reads it aloud. Answers are labelled as AI.
+5. The meaning is shown in 22 languages. English is fixed text for every built-in stotra, and **Sarvam Translate** covers the rest, labelled as unchecked. **Bulbul v3** reads it aloud in 11 of them. The verse is also written in the script of the chosen language where that script can hold every Sanskrit sound.
+6. Verses with mistakes come back tomorrow. Clean ones come back after a longer gap each time.
 
 ## What talks to what
 
@@ -31,6 +32,8 @@ Built with [Sarvam AI](https://www.sarvam.ai) for the Sarvam Year-End Hackathon,
              /api/recite   the whole recording, after Stop       Saaras v4
              /api/say      one word, read slowly                 Bulbul v3
              /api/photo    the words on a photo of a page        Document AI
+             /api/hear     a spoken search or question           Saaras v4
+             /api/ask      a question about the verse            Sarvam 105B
              /api/translate  the meaning, in more languages      Sarvam Translate
              /api/speak    the meaning, read aloud               Bulbul v3
 
@@ -38,6 +41,7 @@ The browser never calls Sarvam itself, because that would expose the API key. Th
 
 ## Design decisions
 
+- **The language model only answers questions.** It gets the verse and its meaning, is told to say when it is not sure, and every answer is labelled as AI. It never writes the verse and never marks a recitation.
 - **The marking uses no language model.** `lib/compare.ts` aligns letters with edit distance, so the same transcript always gets the same marks.
 - **Letters are compared, not words,** because speech-to-text joins and splits Sanskrit words. Spelling variants such as गोविन्दं and गोविंदं count as the same.
 - **Saaras is not told the expected verse.** Its `keyterms` option would push it to hear the right words and hide mistakes.

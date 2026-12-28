@@ -4,6 +4,7 @@ import { OWN_GROUP } from "@/lib/own";
 import { dueLabel, type Progress } from "@/lib/schedule";
 import { search } from "@/lib/search";
 import { AddText } from "./AddText";
+import { VoiceButton } from "./VoiceButton";
 
 type Props = {
   text: Text;
@@ -19,6 +20,7 @@ type Props = {
 export function TextPicker({ text, own, book, now, locked, onChoose, onAdd, onRemove }: Props) {
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
+  const [error, setError] = useState("");
   const all = [...own, ...LIBRARY];
   const groups = [...new Set(all.map((t) => t.group))];
   const found = search(query, all);
@@ -56,6 +58,12 @@ export function TextPicker({ text, own, book, now, locked, onChoose, onAdd, onRe
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
+        <VoiceButton
+          label="Speak"
+          disabled={locked}
+          onText={(t) => setQuery(t.replace(/[.।?]+$/, ""))}
+          onError={setError}
+        />
         <label>
           or choose{" "}
           <select value={text.id} disabled={locked} onChange={(e) => choose(e.target.value)}>
@@ -83,6 +91,11 @@ export function TextPicker({ text, own, book, now, locked, onChoose, onAdd, onRe
         )}
       </div>
 
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
       {query.trim() && !adding && (
         <div className="found" role="region" aria-label="Search results">
           {found.exact.length > 0 && results(found.exact)}

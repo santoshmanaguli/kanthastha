@@ -79,6 +79,18 @@ export function openRealtime(language: string): WebSocket {
   });
 }
 
+export type Message = { role: "system" | "user" | "assistant"; content: string };
+
+/** Sarvam 105B, conversations variant: reasoning is off, so it answers quickly. */
+export async function chat(messages: Message[]): Promise<string> {
+  const res = await call<{ choices: { message: { content: string | null } }[] }>("/v2/chat/completions", () =>
+    JSON.stringify({ model: "sarvam-105b-conversations", temperature: 0.2, max_tokens: 700, messages }),
+  );
+  const answer = res.choices[0]?.message.content?.replace(/[*#_`]/g, "").trim();
+  if (!answer) throw new SarvamError(502, "The chat model returned no text");
+  return answer;
+}
+
 type Block = { text: string; layout_tag: string; reading_order: number };
 const NOT_TEXT = /header|footer|page.?number|image|figure/i;
 

@@ -25,6 +25,7 @@ export function createLimit(perVisitor: number, total: number) {
 export const reciteLimit = createLimit(30, 120);
 export const liveLimit = createLimit(240, 900);
 export const translateLimit = createLimit(60, 300);
+export const askLimit = createLimit(20, 100);
 export const photoLimit = createLimit(10, 40);
 export const speakLimit = createLimit(40, 150);
 

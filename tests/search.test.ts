@@ -20,6 +20,14 @@ test("different spellings and scripts find the same text", () => {
   assert.equal(exact("bhaja govindam 21")[0], "bhaja-govindam-21");
 });
 
+test("spoken requests are understood in several languages", () => {
+  for (const q of ["I want Lakshmi song", "please show me Bhagyada Lakshmi", "ನನಗೆ ಭಾಗ್ಯದ ಲಕ್ಷ್ಮೀ ಹಾಡು ಬೇಕು"]) {
+    assert.ok(exact(q).includes("bhagyada-lakshmi"), q);
+  }
+  assert.ok(exact("मुझे हनुमान चालीसा चाहिए").includes("hanuman-chalisa-1"));
+  assert.equal(exact("मला सुखकर्ता दुःखहर्ता पाहिजे")[0], "sukhakarta");
+});
+
 test("a text we do not have is not found, but related ones are offered", () => {
   for (const q of ["Lakshmi Ashtottara", "lakshmi ashotara", "ಲಕ್ಷ್ಮೀ ಅಷ್ಟೋತ್ತರ"]) {
     const { exact: none, close } = search(q, LIBRARY);

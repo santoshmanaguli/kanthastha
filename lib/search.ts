@@ -1,23 +1,6 @@
 import type { Text } from "./library";
 import { reading } from "./reading";
 
-// Words that say what kind of text it is, not which one
-const GENERIC = new Set([
-  "stotra",
-  "stotram",
-  "stotr",
-  "mantra",
-  "sloka",
-  "slok",
-  "bajan",
-  "arti",
-  "song",
-  "sri",
-  "shri",
-  "the",
-  "of",
-]);
-
 /** People spell Indian words in many ways: Laxmi, Lakshmi, Lakshmee. Reduce them to one rough sound. */
 function sound(word: string): string {
   return word
@@ -33,6 +16,16 @@ function sound(word: string): string {
     .replace(/(.)\1+/g, "$1")
     .replace(/(?<=..)[am]+$/, ""); // the last "a" or "am" comes and goes: Govinda, Govindam, Govind
 }
+
+// Words that say what kind of text it is, or ask for it ("I want", "ಬೇಕು", "चाहिए", "पाहिजे"), not which one it is
+const GENERIC = new Set(
+  (
+    "stotra stotram mantra shloka bhajan aarti song geet haadu shri sri the of a an i me my to please want need show find open play search " +
+    "learn sing teach beku haaki haaku torisu torisi kalisi nanage mujhe chahiye dikhao sunao kholo seekhna hai ka ki ke mala pahije havi hava dakhva ugda"
+  )
+    .split(" ")
+    .map(sound),
+);
 
 const latin = (word: string) => (/[\u0900-\u0D7F]/.test(word) ? reading(word).replace(/-/g, "") : word);
 const tokens = (text: string) =>

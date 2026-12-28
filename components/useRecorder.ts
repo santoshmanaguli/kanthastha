@@ -51,7 +51,19 @@ async function resample(samples: Float32Array<ArrayBuffer>, rate: number): Promi
   return (await context.startRendering()).getChannelData(0);
 }
 
-export function useRecorder(handlers: Handlers) {
+type Options = { longest?: number; stopAfterPause?: boolean };
+const PAUSE_SECONDS = 1.5;
+
+/** The microphone chosen last, also when it was chosen in another part of the page. */
+function chosenMic(): string {
+  try {
+    return localStorage.getItem(CHOSEN) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function useRecorder(handlers: Handlers, { longest = LIMIT_SECONDS, stopAfterPause = false }: Options = {}) {
   const [recording, setRecording] = useState(false);
   const [testing, setTesting] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -77,9 +89,7 @@ export function useRecorder(handlers: Handlers) {
     );
   }
   useEffect(() => {
-    try {
-      setMicId(localStorage.getItem(CHOSEN) ?? "");
-    } catch {}
+    setMicId(chosenMic());
     void listMics();
     const changed = () => void listMics(); // earbuds connected or taken off
     navigator.mediaDevices?.addEventListener("devicechange", changed);
@@ -137,6 +147,7 @@ export function useRecorder(handlers: Handlers) {
     let pieceLength = 0;
     let pieceLoudest = 0;
     let loudest = 0;
+    let lastSound = 0; // position of the last block that was not a pause
     let held = 0;
     let done = false;
 
@@ -181,7 +192,9 @@ export function useRecorder(handlers: Handlers) {
         pieceLength = 0;
         pieceLoudest = 0;
       }
-      if (total / rate >= LIMIT_SECONDS) finish.current();
+      if (now > Math.max(loudest * 0.12, SILENCE * 2)) lastSound = total;
+      const paused = stopAfterPause && lastSound > 0 && (total - lastSound) / rate >= PAUSE_SECONDS;
+      if (paused || total / rate >= longest) finish.current();
     };
 
     setSeconds(0);
@@ -201,13 +214,13 @@ export function useRecorder(handlers: Handlers) {
     recording,
     testing,
     seconds,
-    limit: LIMIT_SECONDS,
+    limit: longest,
     level,
     recent,
     error,
     mics,
     micId,
-    start: () => start(micId, false),
+    start: () => start(chosenMic(), false),
     test: (id: string) => start(id, true),
     stop: () => finish.current(),
   };
