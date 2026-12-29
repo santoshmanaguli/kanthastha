@@ -4,6 +4,8 @@ Recite a Sanskrit verse from memory and see which words you missed.
 
 *Kaṇṭhastha* means "held in the throat": learned by heart. Try it: **https://kanthastha.vercel.app**
 
+Demo video (90 seconds, no sound): **https://kanthastha.vercel.app/demo.mp4**. It was recorded in a test setup: the voice input is simulated and Sarvam's replies are replayed. Open the live app to try it with your own voice.
+
 Built with [Sarvam AI](https://www.sarvam.ai) for the Sarvam Year-End Hackathon, December 2026.
 
 ## What is in it
